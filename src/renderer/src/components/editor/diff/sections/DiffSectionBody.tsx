@@ -31,6 +31,7 @@ import { useMonacoTheme } from '@/lib/editor/appearance/use-monaco-theme'
 import { wholeFileDiffTintClass } from '../monaco-view/whole-file-diff-tint'
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { useEditorMinimap } from '@/lib/editor/appearance/use-editor-minimap'
+import { installDiffMinimapFeatures } from '../monaco-view/diff-minimap-features'
 import type { EditorTypography } from '../../../../../../shared/editor/editor-typography'
 
 const ImageDiffViewer = lazy(() => import('../large-files/ImageDiffViewer'))
@@ -130,6 +131,7 @@ export function DiffSectionBody({
     )
     const cleanupHorizontalWheelScroll = installDiffEditorHorizontalWheelScroll(diffEditor)
     const cleanupCursorReveal = installCombinedDiffCursorReveal(diffEditor)
+    installDiffMinimapFeatures(diffEditor, monaco)
     diffEditor.getModifiedEditor().onDidDispose(() => {
       cleanupHorizontalWheelScroll()
       cleanupCursorReveal()

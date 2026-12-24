@@ -1948,6 +1948,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "Gökkuşağı etiketleri",
+        "description": "HTML ve XML etiket adlarını iç içe geçme düzeylerine göre renklendirir."
+      },
+      "indentGuides": {
+        "title": "Girinti kılavuzları",
+        "description": "Girinti kılavuzlarını tüm dosyada veya yalnızca seçili satırlarda gösterir.",
+        "all": "Tümü",
+        "selection": "Seçim",
+        "off": "Kapalı"
+      },
       "remoteJsonSchemas": "JSON şemalarını indir",
       "remoteJsonSchemasDescription": "Doğrulama ve tamamlama için şemaları ve dosya adı eşlemelerini alın. Çalışma alanı şemaları çevrimdışı çalışır.",
       "remoteJsonSchemasKeywordSchema": "şema",

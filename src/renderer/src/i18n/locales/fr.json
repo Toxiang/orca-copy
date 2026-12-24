@@ -1543,6 +1543,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "Balises arc-en-ciel",
+        "description": "Colore les noms de balise HTML et XML selon leur profondeur d’imbrication."
+      },
+      "indentGuides": {
+        "title": "Guides d’indentation",
+        "description": "Affiche les guides d’indentation dans tout le fichier ou uniquement sur les lignes sélectionnées.",
+        "all": "Tous",
+        "selection": "Sélection",
+        "off": "Désactivés"
+      },
       "remoteJsonSchemas": "Télécharger les schémas JSON",
       "remoteJsonSchemasDescription": "Récupérez les schémas et les associations de noms de fichiers pour la validation et la complétion. Les schémas de l’espace de travail fonctionnent hors ligne.",
       "remoteJsonSchemasKeywordSchema": "schéma",

@@ -222,7 +222,7 @@ patchedDependencies:
   lint-staged@16.4.0: b3b398fa76585526ea579cbb07949ce69c2456afb5ab0b49e10de2de4ea76f6d
   marked@17.0.6: 9758c95fa4f1279066cd64484e81668d79021b6d18fdec15703ea82e109d266d
   micromark-core-commonmark@2.0.3: 279bc0999aabf7368201a81155cbedbf2b99b4c04bb35b694f27af00896daeb2
-  monaco-editor@0.55.1: 2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922
+  monaco-editor@0.55.1: 67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38
   node-pty@1.1.0: 29b6c2059f4933cdf4a167eea04b6c9f07a61b61ef825d8776f548f2b43510fd
   pdfjs-dist@6.3.289: 424fde648e16c965ce45c55bdda49ecb3a4aa992c856900714c841c3f13f8415
   picomatch@4.0.4: 76f93480db68f4e3e460f56ccd209911ee596325ff3ae5fcf356a454d36536f8
@@ -317,7 +317,7 @@ importers:
         version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)
       '@monaco-editor/react':
         specifier: ^4.7.0
-        version: 4.7.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(monaco-editor@0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922))(react-dom@19.3.1(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
+        version: 4.7.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(monaco-editor@0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38))(react-dom@19.3.1(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
       '@noble/hashes':
         specifier: 1.8.2
         version: 1.8.2
@@ -560,10 +560,10 @@ importers:
         version: 3.0.2
       monaco-editor:
         specifier: ^0.55.1
-        version: 0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922)
+        version: 0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38)
       monaco-vim:
         specifier: ^0.4.4
-        version: 0.4.4(monaco-editor@0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922))
+        version: 0.4.4(monaco-editor@0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38))
       node-gyp:
         specifier: 13.2.0
         version: 13.2.0
@@ -582,6 +582,9 @@ importers:
       oxlint-tsgolint:
         specifier: 7.0.2009
         version: 7.0.2009
+      parse5:
+        specifier: 7.3.0
+        version: 7.3.0
       pdfjs-dist:
         specifier: ^6.3.289
         version: 6.3.289(patch_hash=424fde648e16c965ce45c55bdda49ecb3a4aa992c856900714c841c3f13f8415)
@@ -8835,10 +8838,10 @@ snapshots:
     dependencies:
       state-local: 1.0.7
 
-  '@monaco-editor/react@4.7.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(monaco-editor@0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922))(react-dom@19.3.1(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)':
+  '@monaco-editor/react@4.7.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(monaco-editor@0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38))(react-dom@19.3.1(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@monaco-editor/loader': 1.7.0
-      monaco-editor: 0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922)
+      monaco-editor: 0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38)
       react: 19.3.1
       react-dom: 19.3.1(@types/react@19.3.4)(react@19.3.1)
     optionalDependencies:
@@ -13237,14 +13240,14 @@ snapshots:
     dependencies:
       minimist: 1.2.8
 
-  monaco-editor@0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922):
+  monaco-editor@0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38):
     dependencies:
       dompurify: 3.5.1
       marked: 14.0.0
 
-  monaco-vim@0.4.4(monaco-editor@0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922)):
+  monaco-vim@0.4.4(monaco-editor@0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38)):
     dependencies:
-      monaco-editor: 0.55.1(patch_hash=2b822b6a6f7fa3de6e7fbbb7be7c14d106ca715fcddeb83a7bb697ba863fd922)
+      monaco-editor: 0.55.1(patch_hash=67a646ec65a751243ac6744023b28e5cd45c448a66c5ad22828c15d0019b3b38)
 
   ms@2.1.3: {}
 

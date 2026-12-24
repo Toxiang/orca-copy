@@ -878,6 +878,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "무지개 태그",
+        "description": "HTML 및 XML 태그 이름을 중첩 깊이에 따라 색으로 구분합니다."
+      },
+      "indentGuides": {
+        "title": "들여쓰기 가이드",
+        "description": "파일 전체 또는 선택한 줄에만 들여쓰기 가이드를 표시합니다.",
+        "all": "전체",
+        "selection": "선택 영역",
+        "off": "끄기"
+      },
       "remoteJsonSchemas": "JSON 스키마 다운로드",
       "remoteJsonSchemasDescription": "검증 및 자동 완성용 스키마와 파일 이름 매핑을 가져옵니다. 워크스페이스 스키마는 오프라인에서도 작동합니다.",
       "remoteJsonSchemasKeywordSchema": "스키마",

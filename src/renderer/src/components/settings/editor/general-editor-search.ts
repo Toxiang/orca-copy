@@ -10,6 +10,7 @@ import { getEndOfLineSearchEntry } from './EditorEndOfLineSetting'
 import { getEditorKeybindingsSearchEntry } from './EditorKeybindingsSetting'
 import { getJsonSchemasSearchEntry } from './EditorJsonSchemasSetting'
 import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
+import { getEditorStructureSearchEntries } from './EditorStructureSettings'
 
 export const getMinimapWidthSearchEntries = createLocalizedCatalog(() => {
   const description = translate(
@@ -68,6 +69,14 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     ]
   }),
   ...getVisibleEditorTypographySearchDescriptors(),
+  generalSetting(
+    GENERAL_SETTING_ANCHORS.tagDepthColors,
+    getEditorStructureSearchEntries().tagColors
+  ),
+  generalSetting(
+    GENERAL_SETTING_ANCHORS.indentGuides,
+    getEditorStructureSearchEntries().indentGuides
+  ),
   generalSetting(GENERAL_SETTING_ANCHORS.editorKeybindings, getEditorKeybindingsSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.editorWrap, {
     title: translate(

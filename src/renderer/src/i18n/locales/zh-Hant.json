@@ -1969,6 +1969,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "彩虹標籤",
+        "description": "依巢狀深度為 HTML 和 XML 標籤名稱著色。"
+      },
+      "indentGuides": {
+        "title": "縮排參考線",
+        "description": "在整個檔案或僅在選取的行顯示縮排參考線。",
+        "all": "全部",
+        "selection": "選取範圍",
+        "off": "關閉"
+      },
       "remoteJsonSchemas": "下載 JSON Schema",
       "remoteJsonSchemasDescription": "擷取結構描述與檔案名稱對應，用於驗證與自動補全。工作區結構描述可離線使用。",
       "remoteJsonSchemasKeywordSchema": "結構描述",

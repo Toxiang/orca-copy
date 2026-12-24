@@ -48,6 +48,7 @@ import { diffModelContents } from './diff-model-file-text'
 import { appStoreActions } from '@/store/actions'
 import { useEditorAutoFocusOwnerRef } from '../../commands/editor-command-owner-context'
 import { useMountedEditorPendingFocus } from '../../commands/pending-editor-focus-request'
+import { installDiffMinimapFeatures } from './diff-minimap-features'
 
 export default function DiffViewer({
   modelKey,
@@ -296,6 +297,7 @@ export default function DiffViewer({
       diffEditor.onDidDispose(preserveDiffViewStateAcrossModelSwaps(diffEditor).dispose)
       // Before the content listener attaches, so reconciling never reads as a user edit.
       syncKeptDiffModelsOnMount(diffEditor, propsRef)
+      installDiffMinimapFeatures(diffEditor, monaco)
 
       setupCopy(originalEditor, monaco, filePath, propsRef)
       setupCopy(modifiedEditor, monaco, filePath, propsRef)

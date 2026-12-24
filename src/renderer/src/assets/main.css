@@ -5151,6 +5151,56 @@ details[open]::details-content {
   text-underline-offset: 2px;
 }
 
+@media (forced-colors: none) {
+  .monaco-editor .orca-tag-depth-0 {
+    color: var(--vscode-editorBracketHighlight-foreground1);
+  }
+
+  .monaco-editor .orca-tag-depth-1 {
+    color: var(--vscode-editorBracketHighlight-foreground2);
+  }
+
+  .monaco-editor .orca-tag-depth-2 {
+    color: var(--vscode-editorBracketHighlight-foreground3);
+  }
+}
+
+.monaco-editor .orca-diff-minimap-preview {
+  pointer-events: none;
+  padding: --spacing(2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-floating);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 20px;
+}
+
+.orca-diff-minimap-preview-line {
+  display: flex;
+  gap: --spacing(2);
+}
+
+.orca-diff-minimap-preview-line[data-active] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.orca-diff-minimap-preview-line > span {
+  flex: 0 0 5ch;
+  color: var(--muted-foreground);
+  text-align: right;
+}
+
+.orca-diff-minimap-preview-line > code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
 /* Monaco’s invisible scrollbar class collides with Tailwind visibility:hidden; restore visibility. */
 .monaco-editor
   .reference-zone-widget

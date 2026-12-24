@@ -878,6 +878,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "彩虹标签",
+        "description": "按嵌套深度为 HTML 和 XML 标签名称着色。"
+      },
+      "indentGuides": {
+        "title": "缩进参考线",
+        "description": "在整个文件或仅在选中的行显示缩进参考线。",
+        "all": "全部",
+        "selection": "选区",
+        "off": "关闭"
+      },
       "remoteJsonSchemas": "下载 JSON Schema",
       "remoteJsonSchemasDescription": "获取 Schema 和文件名映射以用于校验和补全。工作区 Schema 可离线使用。",
       "remoteJsonSchemasKeywordSchema": "架构",

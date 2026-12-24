@@ -887,6 +887,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "Etiquetas multicolor",
+        "description": "Colorea los nombres de etiquetas HTML y XML según su nivel de anidamiento."
+      },
+      "indentGuides": {
+        "title": "Guías de sangría",
+        "description": "Muestra las guías de sangría en todo el archivo o solo en las líneas seleccionadas.",
+        "all": "Todas",
+        "selection": "Selección",
+        "off": "Desactivadas"
+      },
       "remoteJsonSchemas": "Descargar esquemas JSON",
       "remoteJsonSchemasDescription": "Descarga esquemas y asignaciones de nombres de archivo para validar y autocompletar. Los esquemas del espacio de trabajo funcionan sin conexión.",
       "remoteJsonSchemasKeywordSchema": "esquema",

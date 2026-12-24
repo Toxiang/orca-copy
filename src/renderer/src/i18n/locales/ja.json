@@ -1039,6 +1039,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "レインボータグ",
+        "description": "HTML と XML のタグ名を入れ子の深さに応じて色分けします。"
+      },
+      "indentGuides": {
+        "title": "インデントガイド",
+        "description": "ファイル全体または選択した行だけにインデントガイドを表示します。",
+        "all": "すべて",
+        "selection": "選択範囲",
+        "off": "オフ"
+      },
       "remoteJsonSchemas": "JSON スキーマをダウンロード",
       "remoteJsonSchemasDescription": "検証と補完用のスキーマとファイル名の対応を取得します。ワークスペースのスキーマはオフラインでも使えます。",
       "remoteJsonSchemasKeywordSchema": "スキーマ",

@@ -186,7 +186,7 @@ index 3187a99bd9eea0dab59833a57cd556f99f2c41ae..c68d3ed5731b16f5e2a4a5c4d99294f3
              clonedOptions.stickyScroll = { enabled: false };
          }
 diff --git a/esm/vs/editor/common/config/editorOptions.js b/esm/vs/editor/common/config/editorOptions.js
-index 4cdf64ba7efa65f8d30e2b35444a8962a428c46a..4afdd33f10fc65f6bfc2f77143de0c1f4596771e 100644
+index 4cdf64ba7efa65f8d30e2b35444a8962a428c46a..6f14114b54ce20291d819d0970b8ee843a03e129 100644
 --- a/esm/vs/editor/common/config/editorOptions.js
 +++ b/esm/vs/editor/common/config/editorOptions.js
 @@ -1045,6 +1045,7 @@ class EditorLayoutInfoComputer extends ComputedEditorOption {
@@ -226,29 +226,243 @@ index 4cdf64ba7efa65f8d30e2b35444a8962a428c46a..4afdd33f10fc65f6bfc2f77143de0c1f
              showRegionSectionHeaders: boolean(input.showRegionSectionHeaders, this.defaultValue.showRegionSectionHeaders),
              showMarkSectionHeaders: boolean(input.showMarkSectionHeaders, this.defaultValue.showMarkSectionHeaders),
              markSectionHeaderRegex: markSectionHeaderRegex,
+@@ -2412,7 +2419,8 @@ class GuideOptions extends BaseEditorOption {
+                 description: localize(362, "Controls whether the editor should highlight the active bracket pair.")
+             },
+             'editor.guides.indentation': {
+-                type: 'boolean',
++                type: ['boolean', 'string'],
++                enum: [true, false, 'selection'],
+                 default: defaults.indentation,
+                 description: localize(363, "Controls whether the editor should render indent guides.")
+             },
+@@ -2438,7 +2446,7 @@ class GuideOptions extends BaseEditorOption {
+             bracketPairs: primitiveSet(input.bracketPairs, this.defaultValue.bracketPairs, [true, false, 'active']),
+             bracketPairsHorizontal: primitiveSet(input.bracketPairsHorizontal, this.defaultValue.bracketPairsHorizontal, [true, false, 'active']),
+             highlightActiveBracketPair: boolean(input.highlightActiveBracketPair, this.defaultValue.highlightActiveBracketPair),
+-            indentation: boolean(input.indentation, this.defaultValue.indentation),
++            indentation: input.indentation === 'selection' ? 'selection' : boolean(input.indentation, this.defaultValue.indentation),
+             highlightActiveIndentation: primitiveSet(input.highlightActiveIndentation, this.defaultValue.highlightActiveIndentation, [true, false, 'always']),
+         };
+     }
 diff --git a/esm/vs/editor/editor.api.d.ts b/esm/vs/editor/editor.api.d.ts
-index afd0fca4a0e8ebaad5f1948d6bbc049432d41af4..bd50c967c327a1b1ba93650199a275aadedb1612 100644
+index afd0fca4a0e8ebaad5f1948d6bbc049432d41af4..c918eeaa103189fc78012c2b70cef1cadea1dee0 100644
 --- a/esm/vs/editor/editor.api.d.ts
 +++ b/esm/vs/editor/editor.api.d.ts
 @@ -4519,6 +4519,8 @@ declare namespace editor {
  		 * Defaults to 120.
  		 */
  		maxColumn?: number;
-+		/** Target minimap width in CSS pixels. Zero uses Monaco's automatic width. */
++		/** Target width in CSS pixels. Zero uses automatic width and the maxColumn limit. */
 +		widthPx?: number;
  		/**
  		 * Relative size of the font in the minimap. Defaults to 1.
  		 */
+@@ -4818,7 +4820,7 @@ declare namespace editor {
+ 		 * Enable rendering of indent guides.
+ 		 * Defaults to true.
+ 		 */
+-		indentation?: boolean;
++		indentation?: boolean | 'selection';
+ 		/**
+ 		 * Enable highlighting of the active indent guide.
+ 		 * Defaults to true.
+@@ -6380,6 +6382,12 @@ declare namespace editor {
+ 		 * @returns Hit test target or null if the coordinates fall outside the editor or the editor has no model.
+ 		 */
+ 		getTargetAtClientPoint(clientX: number, clientY: number): IMouseTarget | null;
++
++		/** Orca: Get the model position represented by the rendered minimap at viewport coordinates. */
++		getMinimapHitAtClientPoint(clientX: number, clientY: number): IPosition | null;
++
++		/** Raised when the editor changes its view zones. */
++		readonly onDidChangeViewZones: IEvent<void>;
+ 		/**
+ 		 * Get the visible position for `position`.
+ 		 * The result position takes scrolling into account and is relative to the top left corner of the editor.
 diff --git a/monaco.d.ts b/monaco.d.ts
-index 47d27275e3cb9a0b43fec1bd05a4a02d2389fb36..122a0788bd107d92f842895b05ea25a724510d3a 100644
+index 47d27275e3cb9a0b43fec1bd05a4a02d2389fb36..f403c6e66a9aae94a8b479d88f4b3ad7bf4e9811 100644
 --- a/monaco.d.ts
 +++ b/monaco.d.ts
 @@ -4519,6 +4519,8 @@ declare namespace editor {
  		 * Defaults to 120.
  		 */
  		maxColumn?: number;
-+		/** Target minimap width in CSS pixels. Zero uses Monaco's automatic width. */
++		/** Target width in CSS pixels. Zero uses automatic width and the maxColumn limit. */
 +		widthPx?: number;
  		/**
  		 * Relative size of the font in the minimap. Defaults to 1.
  		 */
+@@ -4818,7 +4820,7 @@ declare namespace editor {
+ 		 * Enable rendering of indent guides.
+ 		 * Defaults to true.
+ 		 */
+-		indentation?: boolean;
++		indentation?: boolean | 'selection';
+ 		/**
+ 		 * Enable highlighting of the active indent guide.
+ 		 * Defaults to true.
+@@ -6380,6 +6382,12 @@ declare namespace editor {
+ 		 * @returns Hit test target or null if the coordinates fall outside the editor or the editor has no model.
+ 		 */
+ 		getTargetAtClientPoint(clientX: number, clientY: number): IMouseTarget | null;
++
++		/** Orca: Get the model position represented by the rendered minimap at viewport coordinates. */
++		getMinimapHitAtClientPoint(clientX: number, clientY: number): IPosition | null;
++
++		/** Raised when the editor changes its view zones. */
++		readonly onDidChangeViewZones: IEvent<void>;
+ 		/**
+ 		 * Get the visible position for `position`.
+ 		 * The result position takes scrolling into account and is relative to the top left corner of the editor.
+diff --git a/esm/vs/editor/browser/view.js b/esm/vs/editor/browser/view.js
+index ba6cdc0bae566149f7fcfd6da624cb4ce5449a85..1824a6821c9f952c199037911305f768dd251889 100644
+--- a/esm/vs/editor/browser/view.js
++++ b/esm/vs/editor/browser/view.js
+@@ -153,7 +153,7 @@ let View = class View extends ViewEventHandler {
+         this._viewParts.push(rulers);
+         const blockOutline = new BlockDecorations(this._context);
+         this._viewParts.push(blockOutline);
+-        const minimap = new Minimap(this._context);
++        const minimap = this._minimap = new Minimap(this._context);
+         this._viewParts.push(minimap);
+         // -------------- Wire dom nodes up
+         if (decorationsOverviewRuler) {
+@@ -514,6 +514,9 @@ let View = class View extends ViewEventHandler {
+         }
+         return ViewUserInputEvents.convertViewToModelMouseTarget(mouseTarget, this._context.viewModel.coordinatesConverter);
+     }
++    getMinimapHitAtClientPoint(clientX, clientY) {
++        return this._minimap.getModelPositionAtClientPoint(clientX, clientY);
++    }
+     createOverviewRuler(cssClassName) {
+         return new OverviewRuler(this._context, cssClassName);
+     }
+diff --git a/esm/vs/editor/browser/viewParts/indentGuides/indentGuides.js b/esm/vs/editor/browser/viewParts/indentGuides/indentGuides.js
+index 32581d5b9d2870efec8cef419c1d5b3cc0e47107..9dd0971ed2a7d5881fe532514ef6644f088ba632 100644
+--- a/esm/vs/editor/browser/viewParts/indentGuides/indentGuides.js
++++ b/esm/vs/editor/browser/viewParts/indentGuides/indentGuides.js
+@@ -52,7 +52,7 @@ class IndentGuidesOverlay extends DynamicViewOverlay {
+             this._primaryPosition = newPosition;
+             return true;
+         }
+-        return false;
++        return this._bracketPairGuideOptions.indentation === 'selection';
+     }
+     onDecorationsChanged(e) {
+         // true for inline decorations
+@@ -125,13 +125,19 @@ class IndentGuidesOverlay extends DynamicViewOverlay {
+                 includeInactive: this._bracketPairGuideOptions.bracketPairs === true,
+             })
+             : null;
+-        const indentGuides = this._bracketPairGuideOptions.indentation
++        const { viewModel } = this._context;
++        const selectionOnly = this._bracketPairGuideOptions.indentation === 'selection';
++        const selectedLines = selectionOnly ? viewModel.getSelections()
++            .filter(selection => !selection.isEmpty())
++            .sort((a, b) => a.startLineNumber - b.startLineNumber) : [];
++        let selectionIndex = 0;
++        const indentGuides = this._bracketPairGuideOptions.indentation && (!selectionOnly || selectedLines.length > 0)
+             ? this._context.viewModel.getLinesIndentGuides(visibleStartLineNumber, visibleEndLineNumber)
+             : null;
+         let activeIndentStartLineNumber = 0;
+         let activeIndentEndLineNumber = 0;
+         let activeIndentLevel = 0;
+-        if (this._bracketPairGuideOptions.highlightActiveIndentation !== false && activeCursorPosition) {
++        if (!selectionOnly && this._bracketPairGuideOptions.highlightActiveIndentation !== false && activeCursorPosition) {
+             const activeIndentInfo = this._context.viewModel.getActiveIndentGuide(activeCursorPosition.lineNumber, visibleStartLineNumber, visibleEndLineNumber);
+             activeIndentStartLineNumber = activeIndentInfo.startLineNumber;
+             activeIndentEndLineNumber = activeIndentInfo.endLineNumber;
+@@ -144,6 +150,21 @@ class IndentGuidesOverlay extends DynamicViewOverlay {
+             result.push(lineGuides);
+             const bracketGuidesInLine = bracketGuides ? bracketGuides[lineNumber - visibleStartLineNumber] : [];
+             const bracketGuidesInLineQueue = new ArrayQueue(bracketGuidesInLine);
+-            const indentGuidesInLine = indentGuides ? indentGuides[lineNumber - visibleStartLineNumber] : 0;
++            let indentGuidesInLine = indentGuides ? indentGuides[lineNumber - visibleStartLineNumber] : 0;
++            if (selectionOnly && indentGuidesInLine > 0) {
++                const modelLine = viewModel.coordinatesConverter.convertViewPositionToModelPosition(
++                    new Position(lineNumber, viewModel.getLineMinColumn(lineNumber))).lineNumber;
++                while (selectionIndex < selectedLines.length) {
++                    const selection = selectedLines[selectionIndex];
++                    const endLine = selection.endLineNumber - (selection.endColumn === 1 ? 1 : 0);
++                    if (endLine >= modelLine) {
++                        break;
++                    }
++                    selectionIndex++;
++                }
++                if (!selectedLines[selectionIndex] || modelLine < selectedLines[selectionIndex].startLineNumber) {
++                    indentGuidesInLine = 0;
++                }
++            }
+             for (let indentLvl = 1; indentLvl <= indentGuidesInLine; indentLvl++) {
+                 const indentGuide = (indentLvl - 1) * indentSize + 1;
+diff --git a/esm/vs/editor/browser/viewParts/minimap/minimap.js b/esm/vs/editor/browser/viewParts/minimap/minimap.js
+index 19bb26df84f8018afdd0321d735cc12ce361bce7..211bbd23a37673ccd9e574275e6256a4c71fa1db 100644
+--- a/esm/vs/editor/browser/viewParts/minimap/minimap.js
++++ b/esm/vs/editor/browser/viewParts/minimap/minimap.js
+@@ -888,6 +888,23 @@ class Minimap extends ViewPart {
+     getOptions() {
+         return this._context.viewModel.model.getOptions();
+     }
++    getModelPositionAtClientPoint(clientX, clientY) {
++        if (this.shouldRender() || this._shouldCheckSampling) {
++            return null;
++        }
++        const row = this._actual.getRenderedRowAtClientPoint(clientX, clientY);
++        if (row === null) {
++            return null;
++        }
++        const viewLine = this._samplingState ? this._samplingState.minimapLines[row - 1] : row;
++        const { viewModel } = this._context;
++        if (!viewLine || viewLine > viewModel.getLineCount()) {
++            return null;
++        }
++        return viewModel.coordinatesConverter.convertViewPositionToModelPosition({
++            lineNumber: viewLine, column: viewModel.getLineMinColumn(viewLine)
++        });
++    }
+     revealLineNumber(lineNumber) {
+         if (this._samplingState) {
+             lineNumber = this._samplingState.minimapLines[lineNumber - 1];
+@@ -1188,6 +1205,24 @@ class InnerMinimap extends Disposable {
+         this.renderDecorations(layout);
+         this._lastRenderData = this.renderLines(layout);
+     }
++    getRenderedRowAtClientPoint(clientX, clientY) {
++        const layout = this._lastRenderData?.renderedLayout;
++        const options = this._model.options;
++        if (!layout || options.renderMinimap === 0 /* RenderMinimap.None */) {
++            return null;
++        }
++        const canvas = this._canvas.domNode;
++        const root = this._domNode.domNode;
++        const rect = canvas.getBoundingClientRect();
++        if (clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom ||
++            !root.contains(root.ownerDocument.elementFromPoint(clientX, clientY)) ||
++            Number(getComputedStyle(root).opacity) === 0) {
++            return null;
++        }
++        const index = Math.floor((clientY - rect.top) * canvas.height / rect.height / options.minimapLineHeight);
++        const row = layout.startLineNumber + index - layout.topPaddingLineCount;
++        return row >= layout.startLineNumber && row <= layout.endLineNumber ? row : null;
++    }
+     renderDecorations(layout) {
+         if (this._renderDecorations) {
+             this._renderDecorations = false;
+diff --git a/esm/vs/editor/browser/widget/codeEditor/codeEditorWidget.js b/esm/vs/editor/browser/widget/codeEditor/codeEditorWidget.js
+index 4da52ba550b4737ac0b06c8599448770c469b99b..038bf3e05d9f9197786805ce088c22b7b53fe3fb 100644
+--- a/esm/vs/editor/browser/widget/codeEditor/codeEditorWidget.js
++++ b/esm/vs/editor/browser/widget/codeEditor/codeEditorWidget.js
+@@ -1191,6 +1191,12 @@ let CodeEditorWidget = class CodeEditorWidget extends Disposable {
+         }
+         return this._modelData.view.getTargetAtClientPoint(clientX, clientY);
+     }
++    getMinimapHitAtClientPoint(clientX, clientY) {
++        if (!this._modelData?.hasRealView) {
++            return null;
++        }
++        return this._modelData.view.getMinimapHitAtClientPoint(clientX, clientY);
++    }
+     getScrolledVisiblePosition(rawPosition) {
+         if (!this._modelData || !this._modelData.hasRealView) {
+             return null;

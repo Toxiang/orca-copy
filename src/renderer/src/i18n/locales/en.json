@@ -2145,6 +2145,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "Rainbow tags",
+        "description": "Color HTML and XML tag names by nesting depth."
+      },
+      "indentGuides": {
+        "title": "Indentation guides",
+        "description": "Show indentation guides throughout the file or just on selected lines.",
+        "all": "All",
+        "selection": "Selection",
+        "off": "Off"
+      },
       "remoteJsonSchemas": "Download JSON schemas",
       "remoteJsonSchemasDescription": "Fetch schemas and filename mappings for validation and completion. Workspace schemas work offline.",
       "remoteJsonSchemasKeywordSchema": "schema",

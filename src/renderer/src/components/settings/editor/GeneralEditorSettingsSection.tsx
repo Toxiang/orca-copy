@@ -1,6 +1,7 @@
 import { GENERAL_SETTING_ANCHORS } from '../general/general-setting-anchors'
 import { getGeneralEditorSettingKeywords } from './general-editor-search'
 import { EditorMinimapSettings } from './EditorMinimapSettings'
+import { EditorStructureSettings } from './EditorStructureSettings'
 import { useState } from 'react'
 import type React from 'react'
 import {
@@ -170,6 +171,7 @@ export function GeneralEditorSettingsSection({
         <EditorWordWrapSetting settings={settings} updateSettings={updateSettings} />
         <EditorJsonSchemasSetting settings={settings} updateSettings={updateSettings} />
         <EditorMinimapSettings settings={settings} updateSettings={updateSettings} />
+        <EditorStructureSettings settings={settings} updateSettings={updateSettings} />
         <SearchableSetting
           id={GENERAL_SETTING_ANCHORS.inlineBlame}
           title={t('settings.general.inlineBlameTitle', 'Inline Git blame')}

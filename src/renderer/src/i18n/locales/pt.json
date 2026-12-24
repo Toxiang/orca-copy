@@ -2976,6 +2976,17 @@
       }
     },
     "editor": {
+      "tagDepthColors": {
+        "title": "Tags coloridas",
+        "description": "Colore os nomes das tags HTML e XML de acordo com o nível de aninhamento."
+      },
+      "indentGuides": {
+        "title": "Guias de recuo",
+        "description": "Mostra guias de recuo no arquivo inteiro ou apenas nas linhas selecionadas.",
+        "all": "Todas",
+        "selection": "Seleção",
+        "off": "Desativadas"
+      },
       "remoteJsonSchemas": "Baixar esquemas JSON",
       "remoteJsonSchemasDescription": "Busque esquemas e mapeamentos de nomes de arquivo para validação e preenchimento. Esquemas do espaço de trabalho funcionam offline.",
       "remoteJsonSchemasKeywordSchema": "esquema",
