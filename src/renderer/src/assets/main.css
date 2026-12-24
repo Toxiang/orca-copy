@@ -1184,7 +1184,7 @@ body[data-modal-overlay-open]
 :root,
 .dark,
 .native-chat-appearance {
-  --chat-source-background: var(--background);
+  --chat-source-background: var(--chat-canvas-background, var(--background));
   --chat-source-foreground: var(--foreground);
   --chat-source-muted-foreground: var(--muted-foreground);
   /* Snap to whole 8-bit channels (ties down) so compositor tiles never split a .5 mix across layers. */
