@@ -16,6 +16,9 @@ import { RecoverableRenderErrorBoundary } from './components/error-boundaries/Re
 import { applyDocumentTheme } from './app-shell/appearance/document-theme'
 import { useAppThemePaint } from './app-shell/appearance/use-app-theme-paint'
 import { buildAppFontFamily } from './app-shell/appearance/app-font-family'
+import { normalizeAppFontSize } from '../../shared/app-lifecycle/appearance/app-font-size'
+import { syncRootCssNumber } from './app-shell/appearance/root-css-number'
+import { applyUiMotionDurationMs } from './app-shell/appearance/ui-motion-root'
 import { getOrCreateRendererRoot } from './app-shell/startup/react-renderer-root'
 import { I18nProvider } from './i18n/I18nProvider'
 import { sanitizeDesktopWorkspaceSpaceAnalysis } from './store/slices/workspace-cleanup/workspace-space-scope'
@@ -85,6 +88,14 @@ function SpaceWindowRoot(): React.JSX.Element {
       buildAppFontFamily(settings?.appFontFamily)
     )
   }, [settings?.appFontFamily])
+
+  useEffect(() => {
+    syncRootCssNumber('--app-text-scale', normalizeAppFontSize(settings?.appFontSize) / 14, 1)
+  }, [settings?.appFontSize])
+
+  useEffect(() => {
+    applyUiMotionDurationMs(settings?.uiMotionDurationMs)
+  }, [settings?.uiMotionDurationMs])
 
   return (
     <RecoverableRenderErrorBoundary

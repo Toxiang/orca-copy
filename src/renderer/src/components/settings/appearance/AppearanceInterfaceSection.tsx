@@ -11,7 +11,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutHintList } from './AppearanceShortcutHintList'
 import { AppFontFamilyControl } from './fonts/AppFontFamilyControl'
-import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { NumberField, SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import {
   APPEARANCE_EDITOR_THEME_SETTING_ID,
   getCodeEditorThemeEntries,
@@ -21,6 +21,20 @@ import {
   getZoomEntries
 } from './appearance-search'
 import { getMenuBarIconEntries, getSystemTrayEntries } from './appearance-system-presence-search'
+import { getInterfaceFontSizeEntries } from './appearance-interface-font-size-search'
+import { getUiMotionEntries } from './appearance-ui-motion-search'
+import {
+  APP_FONT_SIZE_MAX,
+  APP_FONT_SIZE_MIN,
+  DEFAULT_APP_FONT_SIZE,
+  normalizeAppFontSize
+} from '../../../../../shared/app-lifecycle/appearance/app-font-size'
+import {
+  DEFAULT_UI_MOTION_DURATION_MS,
+  UI_MOTION_DURATION_MAX,
+  UI_MOTION_DURATION_MIN,
+  normalizeUiMotionDurationMs
+} from '../../../../../shared/app-lifecycle/appearance/ui-motion'
 import { SHOW_UI_LANGUAGE_SETTING } from '@/i18n/supported-languages'
 import { useTranslate } from '@/i18n/use-translate'
 import { matchesSettingsSearch, normalizeSettingsSearchQuery } from '../search/settings-search'
@@ -105,11 +119,14 @@ export function AppearanceInterfaceSection({
   const themeLabel = t('auto.components.settings.AppearancePane.932ff1fbff', 'Theme')
   const titlebarEntry = getTitlebarEntries()[0]
   const typographyEntry = getTypographyEntries()[0]
+  const interfaceFontSizeEntry = getInterfaceFontSizeEntries()[0]
+  const uiMotionEntry = getUiMotionEntries()[0]
   const zoomEntry = getZoomEntries()[0]
   const reduceVisualEffectsEntry = getReduceVisualEffectsEntries()[0]
   const advancedEntries = [
     ...getTitlebarEntries(),
     ...getReduceVisualEffectsEntries(),
+    ...getUiMotionEntries(),
     ...getSystemTrayEntries({ showSystemTray: supportsSystemTray }),
     ...getMenuBarIconEntries({ showMenuBarIcon: isDesktopMac })
   ]
@@ -285,6 +302,25 @@ export function AppearanceInterfaceSection({
         />
       </SearchableSetting>
 
+      <SearchableSetting
+        title={t('settings.appearance.interfaceFontSize.title', 'Interface font size')}
+        description={interfaceFontSizeEntry?.description}
+        keywords={interfaceFontSizeEntry?.keywords}
+        forceVisible={forceVisiblePrimary}
+      >
+        <NumberField
+          label={t('settings.appearance.interfaceFontSize.title', 'Interface font size')}
+          description={interfaceFontSizeEntry?.description}
+          value={normalizeAppFontSize(settings.appFontSize)}
+          defaultValue={DEFAULT_APP_FONT_SIZE}
+          min={APP_FONT_SIZE_MIN}
+          max={APP_FONT_SIZE_MAX}
+          integer
+          suffix={t('settings.appearance.chat.pixels', 'px')}
+          onChange={(appFontSize) => updateSettings({ appFontSize })}
+        />
+      </SearchableSetting>
+
       {showAdvanced ? (
         <SettingsGroupDisclosure>
           <SearchableSetting
@@ -309,6 +345,25 @@ export function AppearanceInterfaceSection({
             enabled={settings.reduceVisualEffects === true}
             updateSettings={updateSettings}
           />
+
+          <SearchableSetting
+            title={t('settings.appearance.uiMotion.title', 'Interface animation length')}
+            description={uiMotionEntry?.description}
+            keywords={uiMotionEntry?.keywords}
+          >
+            <NumberField
+              label={t('settings.appearance.uiMotion.title', 'Interface animation length')}
+              description={uiMotionEntry?.description}
+              value={normalizeUiMotionDurationMs(settings.uiMotionDurationMs)}
+              defaultValue={DEFAULT_UI_MOTION_DURATION_MS}
+              min={UI_MOTION_DURATION_MIN}
+              max={UI_MOTION_DURATION_MAX}
+              step={20}
+              integer
+              suffix={t('settings.appearance.chat.milliseconds', 'ms')}
+              onChange={(uiMotionDurationMs) => updateSettings({ uiMotionDurationMs })}
+            />
+          </SearchableSetting>
 
           {supportsSystemTray ? (
             <SearchableSetting

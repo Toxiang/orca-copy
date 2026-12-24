@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
 import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
+import { normalizeAppFontSize } from '../../../../shared/app-lifecycle/appearance/app-font-size'
+import { applyUiMotionDurationMs } from './ui-motion-root'
 import { applyCodeFontSmoothing } from '@/lib/editor/appearance/code-font-smoothing'
 import { applyMarkdownCodeFontFamily } from '@/lib/editor/appearance/markdown-code-font'
 import { useSplitDividerSetting } from '@/hooks/theme/use-split-divider-setting'
@@ -55,6 +57,8 @@ export function useDocumentAppearance(): void {
   usePluginAppThemeSync()
   useSplitDividerSetting()
   const appFontFamily = useAppStoreKey('settings', (settings) => settings?.appFontFamily)
+  const appFontSize = useAppStoreKey('settings', (settings) => settings?.appFontSize)
+  const uiMotionDurationMs = useAppStoreKey('settings', (settings) => settings?.uiMotionDurationMs)
   const codeFontSmoothing = useAppStoreKey('settings', (settings) => settings?.codeFontSmoothing)
   const editorFontFamily = useAppStoreKey('settings', (settings) => settings?.editorFontFamily)
   usePluginIconThemeActivation(useAppStoreKey('settings', (settings) => settings?.pluginIconTheme))
@@ -169,6 +173,14 @@ export function useDocumentAppearance(): void {
       buildAppFontFamily(appFontFamily)
     )
   }, [appFontFamily])
+
+  useEffect(() => {
+    syncRootCssNumber('--app-text-scale', normalizeAppFontSize(appFontSize) / 14, 1)
+  }, [appFontSize])
+
+  useEffect(() => {
+    applyUiMotionDurationMs(uiMotionDurationMs)
+  }, [uiMotionDurationMs])
 
   useEffect(() => {
     applyMarkdownCodeFontFamily(editorFontFamily)

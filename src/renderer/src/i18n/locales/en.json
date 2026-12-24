@@ -1361,7 +1361,8 @@
         "softer": "Softer",
         "sharper": "Sharper",
         "terminalControlledHint": "Set by terminal interface.",
-        "terminalControlledTooltip": "Turn off Match terminal interface to customize this."
+        "terminalControlledTooltip": "Turn off Match terminal interface to customize this.",
+        "milliseconds": "ms"
       },
       "editorTheme": {
         "light": "Light editor theme",
@@ -1434,6 +1435,25 @@
         "selectedSource": "Selected Warp themes",
         "singleTheme": "Warp theme",
         "themesLabel": "Warp themes"
+      },
+      "interfaceFontSize": {
+        "title": "Interface font size",
+        "description": "Text size for menus, labels and panels. UI zoom scales the whole window instead.",
+        "keywords": {
+          "text": "text",
+          "size": "size",
+          "accessibility": "accessibility"
+        }
+      },
+      "uiMotion": {
+        "title": "Interface animation length",
+        "description": "How long tab, panel and search-reveal transitions take. 0 turns them off.",
+        "keywords": {
+          "animation": "animation",
+          "motion": "motion",
+          "duration": "duration",
+          "transition": "transition"
+        }
       }
     },
     "browser": {

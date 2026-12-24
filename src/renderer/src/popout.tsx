@@ -21,6 +21,9 @@ import { setReactCommitCascadeRendererSurface } from './diagnostics/react-commit
 import { installOsFileDropCancellationGuard } from './lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-overlay-attributes'
 import { useReduceVisualEffects } from './hooks/theme/use-reduce-visual-effects'
+import { normalizeAppFontSize } from '../../shared/app-lifecycle/appearance/app-font-size'
+import { syncRootCssNumber } from './app-shell/appearance/root-css-number'
+import { applyUiMotionDurationMs } from './app-shell/appearance/ui-motion-root'
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
@@ -36,6 +39,8 @@ function applyPopoutFonts(settings: GlobalSettings | null): void {
     '--app-font-family',
     buildAppFontFamily(settings?.appFontFamily)
   )
+  syncRootCssNumber('--app-text-scale', normalizeAppFontSize(settings?.appFontSize) / 14, 1)
+  applyUiMotionDurationMs(settings?.uiMotionDurationMs)
   applyCodeFontSmoothing(settings?.codeFontSmoothing)
 }
 
