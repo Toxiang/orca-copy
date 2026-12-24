@@ -9,7 +9,7 @@ export const getUiMotionEntries = createLocalizedCatalog((): SettingsSearchEntry
     title: translate('settings.appearance.uiMotion.title', 'Interface animation length'),
     description: translate(
       'settings.appearance.uiMotion.description',
-      'How long tab, panel and search-reveal transitions take. 0 turns them off.'
+      'How long tab colours, workspace card expansion and search-hit highlights take. Empty keeps each effect original; 0 turns them off.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.appearance.uiMotion.keywords.animation', 'animation'),

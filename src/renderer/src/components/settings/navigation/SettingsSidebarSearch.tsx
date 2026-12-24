@@ -236,7 +236,7 @@ export function SettingsSearchResultsList({
       {searchResults.length === 0 && !pending ? (
         <div className="flex flex-col items-center gap-2 px-3 py-6 text-center text-worktree-sidebar-foreground/75">
           <SearchX className="size-4" />
-          <p role="status" className="line-clamp-3 text-[13px] wrap-anywhere">
+          <p role="status" className="line-clamp-3 text-dense wrap-anywhere">
             {t('settings.search.noResults', 'No settings match “{{value0}}”', {
               value0: ellipsizeCodeUnits(searchQuery.trim(), 48)
             })}

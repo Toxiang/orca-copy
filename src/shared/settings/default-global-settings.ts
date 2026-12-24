@@ -10,7 +10,6 @@ import { TASK_PROVIDERS } from '../work-items/task-providers'
 import * as sourceControlAiSettings from '../source-control/ai/settings/source-control-ai-settings'
 import { DEFAULT_APP_ICON_ID } from '../app-lifecycle/identity/app-icon'
 import { DEFAULT_APP_FONT_SIZE } from '../app-lifecycle/appearance/app-font-size'
-import { DEFAULT_UI_MOTION_DURATION_MS } from '../app-lifecycle/appearance/ui-motion'
 import { DEFAULT_OPEN_IN_APPLICATIONS } from '../editor/launch/open-in-applications'
 import { DEFAULT_BROWSER_MEMORY_SAVER_HOURS } from '../browser/guest-lifecycle/browser-memory-saver'
 import { DEFAULT_DISABLED_TUI_AGENTS } from '../agent-launch/catalog/tui-agent-selection'
@@ -67,7 +66,6 @@ export function buildDefaultSettings(args: {
     appIcon: DEFAULT_APP_ICON_ID,
     appFontFamily: args.appFontFamily,
     appFontSize: DEFAULT_APP_FONT_SIZE,
-    uiMotionDurationMs: DEFAULT_UI_MOTION_DURATION_MS,
     editorAutoSave: false,
     editorFormatOnSave: false,
     editorInsertFinalNewline: false,

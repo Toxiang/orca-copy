@@ -2102,7 +2102,6 @@
         }
       }
     },
-    "upNext": {},
     "webhooks": {
       "card": {
         "starts": "Webhook · starts “{{automation}}”",
@@ -3672,6 +3671,11 @@
       "permissionOverridesFollow_other": "{{count}} agents now follow {{mode}}",
       "permissionOverridesKept_one": "{{count}} agent still uses their own permission setting:",
       "permissionOverridesKept_other": "{{count}} agents still use their own permission setting:"
+    },
+    "appearance": {
+      "uiMotion": {
+        "description": "How long tab colours, workspace card expansion and search-hit highlights take. Empty keeps each effect's original timing; 0 turns them off."
+      }
     },
     "bots": {
       "connectorRequests": "{{count}} requests",

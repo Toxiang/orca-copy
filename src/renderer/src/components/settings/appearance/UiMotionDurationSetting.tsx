@@ -4,7 +4,6 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { NumberField } from '../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import {
-  DEFAULT_UI_MOTION_DURATION_MS,
   UI_MOTION_DURATION_MAX,
   UI_MOTION_DURATION_MIN,
   normalizeUiMotionDurationMs
@@ -21,6 +20,10 @@ export function UiMotionDurationSetting({
 }): React.JSX.Element {
   const t = useTranslate()
   const title = t('settings.appearance.uiMotion.title', 'Interface animation length')
+  const stored =
+    typeof durationMs === 'number' && Number.isFinite(durationMs)
+      ? normalizeUiMotionDurationMs(durationMs)
+      : undefined
   return (
     <SearchableSetting
       id={entry?.targetSectionId}
@@ -31,13 +34,14 @@ export function UiMotionDurationSetting({
       <NumberField
         label={title}
         description={entry?.description}
-        value={normalizeUiMotionDurationMs(durationMs)}
-        defaultValue={DEFAULT_UI_MOTION_DURATION_MS}
+        value={stored}
         min={UI_MOTION_DURATION_MIN}
         max={UI_MOTION_DURATION_MAX}
         step={20}
         integer
         suffix={t('settings.appearance.chat.milliseconds', 'ms')}
+        placeholder={t('settings.appearance.uiMotion.original', 'Original')}
+        onClear={() => updateSettings({ uiMotionDurationMs: undefined })}
         onChange={(uiMotionDurationMs) => updateSettings({ uiMotionDurationMs })}
       />
     </SearchableSetting>

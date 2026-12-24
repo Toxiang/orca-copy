@@ -1447,7 +1447,8 @@
       },
       "uiMotion": {
         "title": "Interface animation length",
-        "description": "How long tab, panel and search-reveal transitions take. 0 turns them off.",
+        "description": "How long tab colours, workspace card expansion and search-hit highlights take. Empty keeps each effect's original timing; 0 turns them off.",
+        "original": "Original",
         "keywords": {
           "animation": "animation",
           "motion": "motion",
