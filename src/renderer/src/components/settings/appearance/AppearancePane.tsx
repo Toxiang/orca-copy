@@ -36,6 +36,8 @@ import {
   getWorkspaceCardLayoutEntry
 } from './appearance-sidebar-search'
 import { getReduceVisualEffectsEntries } from './appearance-reduce-visual-effects-search'
+import { getInterfaceFontSizeEntries } from './appearance-interface-font-size-search'
+import { getUiMotionEntries } from './appearance-ui-motion-search'
 import {
   getPluginIconThemeSearchEntry,
   getThemeSlotSearchEntries
@@ -133,6 +135,8 @@ export function AppearancePane({
     ...getCodeEditorThemeEntries(),
     ...getZoomEntries(),
     ...getTypographyEntries(),
+    ...getInterfaceFontSizeEntries(),
+    ...getUiMotionEntries(),
     ...(SHOW_UI_LANGUAGE_SETTING ? getLanguageEntries() : []),
     ...getTitlebarEntries(),
     ...getReduceVisualEffectsEntries(),

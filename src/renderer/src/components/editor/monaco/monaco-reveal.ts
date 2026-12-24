@@ -1,8 +1,26 @@
 import type React from 'react'
 import type { editor } from 'monaco-editor'
 import { computeMonacoRevealRange } from './monaco-reveal-range'
+import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import { useAppStore } from '@/store/index'
+import { normalizeUiMotionDurationMs } from '../../../../../shared/app-lifecycle/appearance/ui-motion'
 
 export const MAX_REVEAL_CONTENT_WAIT_FRAMES = 120
+
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ScrollType.Immediate is the enum value 1, and a value import would bundle monaco here.
+const SCROLL_TYPE_IMMEDIATE = 1 as editor.ScrollType
+
+/** Reduced motion or an explicit 0 lands the match instantly instead of gliding for Monaco's 125ms. */
+function revealScrollType(): editor.ScrollType | undefined {
+  if (readPrefersReducedMotion()) {
+    return SCROLL_TYPE_IMMEDIATE
+  }
+  const stored = useAppStore.getState().settings?.uiMotionDurationMs
+  if (typeof stored !== 'number' || normalizeUiMotionDurationMs(stored) > 0) {
+    return undefined
+  }
+  return SCROLL_TYPE_IMMEDIATE
+}
 
 /** Share mount/live reveal behavior: select and center the match, then briefly highlight it. */
 export function performReveal(
@@ -31,11 +49,12 @@ export function performReveal(
     lineMaxColumn: model.getLineMaxColumn(Math.min(Math.max(1, line), model.getLineCount()))
   })
   const shouldHighlight = matchLength > 0
+  const scrollType = revealScrollType()
 
   ed.setPosition({ lineNumber: range.startLineNumber, column: range.startColumn })
   if (shouldHighlight) {
     ed.setSelection(range)
-    ed.revealRangeInCenter(range)
+    ed.revealRangeInCenter(range, scrollType)
   } else {
     ed.setSelection({
       startLineNumber: range.startLineNumber,
@@ -43,7 +62,10 @@ export function performReveal(
       endLineNumber: range.startLineNumber,
       endColumn: range.startColumn
     })
-    ed.revealPositionInCenter({ lineNumber: range.startLineNumber, column: range.startColumn })
+    ed.revealPositionInCenter(
+      { lineNumber: range.startLineNumber, column: range.startColumn },
+      scrollType
+    )
   }
 
   clearTransientRevealHighlight()

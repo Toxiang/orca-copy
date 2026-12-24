@@ -5,6 +5,7 @@ import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 export const getInterfaceFontSizeEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
+    targetSectionId: 'appearance-interface-font-size',
     title: translate('settings.appearance.interfaceFontSize.title', 'Interface font size'),
     description: translate(
       'settings.appearance.interfaceFontSize.description',

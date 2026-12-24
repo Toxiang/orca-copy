@@ -202,7 +202,7 @@ export function SettingsSearchResultsList({
                   <Icon className={cn('mt-0.5 size-4 shrink-0', !isSelected && 'opacity-80')} />
                 )}
                 <span className="min-w-0 flex-1 wrap-anywhere">
-                  <span className="block text-[13px] leading-[18px]">
+                  <span className="block text-dense leading-snug">
                     <HighlightedText
                       text={result.entry.title}
                       matchRanges={titleMatchRanges[index]}

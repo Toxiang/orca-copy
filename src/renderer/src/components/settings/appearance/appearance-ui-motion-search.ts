@@ -5,6 +5,7 @@ import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 export const getUiMotionEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
+    targetSectionId: 'appearance-ui-motion',
     title: translate('settings.appearance.uiMotion.title', 'Interface animation length'),
     description: translate(
       'settings.appearance.uiMotion.description',

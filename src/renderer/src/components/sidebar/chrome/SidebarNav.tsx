@@ -152,7 +152,7 @@ const SidebarNav = React.memo(function SidebarNav({
                     'Search worktrees and browser tabs'
                   )
           }
-          className="group flex min-w-0 flex-1 items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
+          className="group flex min-w-0 flex-1 items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-dense font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
         >
           <Search
             className={`size-4 shrink-0 ${SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME}`}
@@ -197,7 +197,7 @@ const SidebarNav = React.memo(function SidebarNav({
                   onClick={openArtifactsPage}
                   aria-current={artifactsActive ? 'page' : undefined}
                   className={cn(
-                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-dense font-medium tracking-tight transition-colors',
                     artifactsActive
                       ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
                       : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
@@ -227,7 +227,7 @@ const SidebarNav = React.memo(function SidebarNav({
                   onClick={openSkillsPage}
                   aria-current={skillsActive ? 'page' : undefined}
                   className={cn(
-                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-dense font-medium tracking-tight transition-colors',
                     skillsActive
                       ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
                       : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
@@ -257,7 +257,7 @@ const SidebarNav = React.memo(function SidebarNav({
                   onClick={openAutomationsPage}
                   aria-current={automationsActive ? 'page' : undefined}
                   className={cn(
-                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight transition-colors',
+                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-dense font-medium tracking-tight transition-colors',
                     automationsActive
                       ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
                       : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'
@@ -288,7 +288,7 @@ const SidebarNav = React.memo(function SidebarNav({
               <ContextMenuTrigger asChild>
                 <div
                   className={cn(
-                    'group flex w-full items-center rounded-md text-[13px] font-medium tracking-tight transition-colors',
+                    'group flex w-full items-center rounded-md text-dense font-medium tracking-tight transition-colors',
                     mobileActive
                       ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground'
                       : 'text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8'

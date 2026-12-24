@@ -1,15 +1,14 @@
-import {
-  DEFAULT_UI_MOTION_DURATION_MS,
-  normalizeUiMotionDurationMs
-} from '../../../../shared/app-lifecycle/appearance/ui-motion'
+import { normalizeUiMotionDurationMs } from '../../../../shared/app-lifecycle/appearance/ui-motion'
 
-/** Why: the CSS fallback carries the default, so an untouched profile writes nothing to the root. */
+/** Why: unset keeps each effect's legacy timing, so only an explicit setting writes the root. */
 export function applyUiMotionDurationMs(value: unknown): void {
-  const style = document.documentElement.style
-  const ms = normalizeUiMotionDurationMs(value)
-  if (ms === DEFAULT_UI_MOTION_DURATION_MS) {
-    style.removeProperty('--ui-motion-ms')
-  } else {
-    style.setProperty('--ui-motion-ms', String(ms))
+  const root = document.documentElement
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    root.style.removeProperty('--ui-motion-duration')
+    root.removeAttribute('data-ui-motion')
+    return
   }
+  const ms = normalizeUiMotionDurationMs(value)
+  root.style.setProperty('--ui-motion-duration', `${ms}ms`)
+  root.setAttribute('data-ui-motion', ms > 0 ? 'on' : 'off')
 }

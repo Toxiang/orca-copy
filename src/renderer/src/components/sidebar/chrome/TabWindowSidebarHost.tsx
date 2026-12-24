@@ -98,9 +98,7 @@ function TabWindowFallbackSidebar({
           {icon}
         </span>
         <div className="flex min-w-0 flex-1 flex-col justify-center">
-          <span className="truncate text-[13px] leading-5 font-medium text-foreground/80">
-            {title}
-          </span>
+          <span className="truncate text-dense font-medium text-foreground/80">{title}</span>
           {subtitle ? (
             <span className="truncate text-2xs leading-4 text-muted-foreground">{subtitle}</span>
           ) : null}

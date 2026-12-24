@@ -61,7 +61,7 @@ export function WorktreeJumpPaletteEntry({
           <div className="flex h-5 w-4 shrink-0 items-center justify-center">
             <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </div>
-          <span className="min-w-0 truncate text-[13px] text-foreground">{entry.label}</span>
+          <span className="min-w-0 truncate text-dense text-foreground">{entry.label}</span>
         </div>
       </CommandItem>
     )
