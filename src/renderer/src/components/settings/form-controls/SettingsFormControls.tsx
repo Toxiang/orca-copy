@@ -274,6 +274,9 @@ export function NumberField({
   disabledReason
 }: NumberFieldProps): React.JSX.Element {
   const t = useTranslate()
+  const fieldId = useId()
+  const descriptionId =
+    description || defaultValue !== undefined ? `${fieldId}-description` : undefined
   const [draft, setDraft] = useState(Number.isFinite(value) ? String(value) : '')
   const [prevValue, setPrevValue] = useState(value)
 
@@ -317,6 +320,8 @@ export function NumberField({
     <SettingsRow
       className={className}
       label={label}
+      htmlFor={fieldId}
+      descriptionId={descriptionId}
       description={
         description || defaultValue !== undefined ? (
           <>
@@ -334,12 +339,14 @@ export function NumberField({
         <div className="flex items-center gap-2">
           <SettingsDisabledControlTooltip reason={disabled ? disabledReason : undefined}>
             <Input
+              id={fieldId}
               type="number"
               disabled={disabled}
               min={min}
               max={max}
               step={step}
               aria-label={label}
+              aria-describedby={descriptionId}
               placeholder={placeholder}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
