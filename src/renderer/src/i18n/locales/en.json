@@ -1447,7 +1447,7 @@
       },
       "uiMotion": {
         "title": "Interface animation length",
-        "description": "How long tab colours, workspace card expansion and search-hit highlights take. Empty keeps each effect's original timing; 0 turns them off.",
+        "description": "Leave blank to keep each effect's original timing. Enter 0 to turn tab colours, card expansion and search-hit highlights off.",
         "original": "Original",
         "keywords": {
           "animation": "animation",
