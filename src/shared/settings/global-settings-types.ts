@@ -77,7 +77,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   appFontFamily: string
   editorAutoSave: boolean
   editorAutoSaveDelayMs: number
-  editorMinimapEnabled: boolean
   /** Inline git blame after the cursor line; the status-bar item is separate. */
   editorInlineBlame: boolean
   /** Defaults on for profiles saved before file-editor wrapping became configurable. */

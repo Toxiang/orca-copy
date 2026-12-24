@@ -1953,6 +1953,11 @@
       }
     },
     "general": {
+      "minimap": {
+        "editorWidth": "Editor minimap width",
+        "diffWidth": "Diff minimap width",
+        "widthDescription": "Target width in pixels. The minimap shrinks in narrow panes."
+      },
       "openInMenu": {
         "keyword": {
           "windsurf": "windsurf",
@@ -11188,7 +11193,7 @@
         "GeneralEditorSettingsSection": {
           "f80603d293": "Show note controls in Markdown views and include notes in agent handoffs.",
           "5f02e6fb21": "Show local markdown review note controls in markdown files.",
-          "51161d1647": "Show the minimap overview when editing a file.",
+          "51161d1647": "Show the minimap overview in file and diff editors.",
           "6690b1ffb9": "Minimap",
           "5a1ea6eaa2": "Hidden",
           "73a09aad63": "Shown",
@@ -13457,7 +13462,7 @@
             "3ca5ab78a5": "code",
             "e3919429c0": "overview",
             "9c72990db8": "minimap",
-            "716a4dfb1f": "Show the minimap overview when editing a file.",
+            "716a4dfb1f": "Show the minimap overview in file and diff editors.",
             "6f584fcb48": "Minimap",
             "19baae651b": "sidebar",
             "973ed6bfbf": "combined diff",

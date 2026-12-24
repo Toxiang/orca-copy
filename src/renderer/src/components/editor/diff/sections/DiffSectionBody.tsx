@@ -30,6 +30,7 @@ import {
 import { useMonacoTheme } from '@/lib/editor/appearance/use-monaco-theme'
 import { wholeFileDiffTintClass } from '../monaco-view/whole-file-diff-tint'
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
+import { useEditorMinimap } from '@/lib/editor/appearance/use-editor-minimap'
 import type { EditorTypography } from '../../../../../../shared/editor/editor-typography'
 
 const ImageDiffViewer = lazy(() => import('../large-files/ImageDiffViewer'))
@@ -76,6 +77,7 @@ export function DiffSectionBody({
   const t = useTranslate()
   const language = usePluginSyntaxLanguage(section.path, coreLanguage)
   const monacoTheme = useMonacoTheme(isDark)
+  const minimap = useEditorMinimap('diff')
   const renderLimit = section.largeDiffRenderLimit?.limited ? section.largeDiffRenderLimit : null
   const diffEditorRef = useRef<editor.IStandaloneDiffEditor | null>(null)
   const wordWrapOptionsSubRef = useRef<{ dispose: () => void } | null>(null)
@@ -90,7 +92,7 @@ export function DiffSectionBody({
       readOnly: !isEditable,
       originalEditable: false,
       renderSideBySide: sideBySide,
-      minimap: { enabled: false },
+      minimap,
       scrollBeyondLastLine: false,
       ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
       ...monacoTypographyOptions(typography),
@@ -104,7 +106,7 @@ export function DiffSectionBody({
       find: monacoFindOptions,
       unicodeHighlight: buildEditorUnicodeHighlightOptions(language)
     }),
-    [isEditable, sideBySide, typography, diffWordWrap, diffShowWhitespace, language]
+    [isEditable, sideBySide, minimap, typography, diffWordWrap, diffShowWhitespace, language]
   )
   useLayoutEffect(() => {
     diffWordWrapRef.current = diffWordWrap

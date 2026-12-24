@@ -1540,6 +1540,11 @@
       }
     },
     "general": {
+      "minimap": {
+        "editorWidth": "Ancho del minimapa del editor",
+        "diffWidth": "Ancho del minimapa de diferencias",
+        "widthDescription": "Ancho objetivo en píxeles. El minimapa se reduce en paneles estrechos."
+      },
       "about": {
         "title": "Actualizaciones",
         "version": "Orca {{version}}"
@@ -10240,7 +10245,7 @@
         "GeneralEditorSettingsSection": {
           "f80603d293": "Muestra controles de notas en las vistas Markdown e incluye notas al transferir trabajo entre agentes.",
           "5f02e6fb21": "Muestra controles de notas de revisión de Markdown locales en archivos Markdown.",
-          "51161d1647": "Muestra la vista general del minimapa al editar un archivo.",
+          "51161d1647": "Muestra el minimapa en los editores de archivos y de diferencias.",
           "6690b1ffb9": "Minimapa",
           "5a1ea6eaa2": "Oculto",
           "73a09aad63": "Visible",
@@ -12454,7 +12459,7 @@
             "3ca5ab78a5": "código",
             "e3919429c0": "descripción general",
             "9c72990db8": "minimapa",
-            "716a4dfb1f": "Muestra la descripción general del minimapa al editar un archivo.",
+            "716a4dfb1f": "Muestra el minimapa en los editores de archivos y de diferencias.",
             "6f584fcb48": "Minimapa",
             "19baae651b": "barra lateral",
             "973ed6bfbf": "diff combinado",

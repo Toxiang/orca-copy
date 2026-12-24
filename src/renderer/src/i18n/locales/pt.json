@@ -3055,6 +3055,11 @@
       }
     },
     "general": {
+      "minimap": {
+        "editorWidth": "Largura do minimapa do editor",
+        "diffWidth": "Largura do minimapa de diferenças",
+        "widthDescription": "Largura desejada em pixels. O minimapa é reduzido em painéis estreitos."
+      },
       "openInMenu": {
         "keyword": {
           "windsurf": "windsurf",
@@ -7277,7 +7282,7 @@
             "3ca5ab78a5": "código",
             "e3919429c0": "visão geral",
             "9c72990db8": "minimapa",
-            "716a4dfb1f": "Mostra a visão geral do minimapa ao editar um arquivo.",
+            "716a4dfb1f": "Mostra o minimapa nos editores de arquivos e de diferenças.",
             "6f584fcb48": "Minimapa",
             "19baae651b": "barra lateral",
             "973ed6bfbf": "diff combinado",
@@ -9654,7 +9659,7 @@
         "GeneralEditorSettingsSection": {
           "f80603d293": "Mostre controles de notas nas visualizações Markdown e inclua notas nas passagens de trabalho entre agentes.",
           "5f02e6fb21": "Mostra os controles de notas de revisão markdown locais no modo de editor avançado.",
-          "51161d1647": "Mostra a visão geral do minimapa ao editar um arquivo.",
+          "51161d1647": "Mostra o minimapa nos editores de arquivos e de diferenças.",
           "6690b1ffb9": "Minimapa",
           "5a1ea6eaa2": "Oculto",
           "73a09aad63": "Exibido",

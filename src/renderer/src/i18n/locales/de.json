@@ -1817,6 +1817,11 @@
       }
     },
     "general": {
+      "minimap": {
+        "editorWidth": "Minikartenbreite im Editor",
+        "diffWidth": "Minikartenbreite in Diffs",
+        "widthDescription": "Zielbreite in Pixeln. In schmalen Bereichen wird die Minikarte kleiner."
+      },
       "openInMenu": {
         "keyword": {
           "windsurf": "windsurf",
@@ -11110,7 +11115,7 @@
         "GeneralEditorSettingsSection": {
           "f80603d293": "Notiz-Steuerelemente in Markdown-Ansichten anzeigen und Notizen bei Agentenübergaben einbeziehen.",
           "5f02e6fb21": "Steuerelemente für lokale Markdown-Review-Notizen in Markdown-Dateien anzeigen.",
-          "51161d1647": "Miniaturübersicht beim Bearbeiten einer Datei anzeigen.",
+          "51161d1647": "Miniaturübersicht in Datei- und Diff-Editoren anzeigen.",
           "6690b1ffb9": "Miniaturübersicht",
           "5a1ea6eaa2": "Ausgeblendet",
           "73a09aad63": "Eingeblendet",
@@ -13377,7 +13382,7 @@
             "3ca5ab78a5": "Code",
             "e3919429c0": "Übersicht",
             "9c72990db8": "Minikarte",
-            "716a4dfb1f": "Miniaturübersicht beim Bearbeiten einer Datei anzeigen.",
+            "716a4dfb1f": "Miniaturübersicht in Datei- und Diff-Editoren anzeigen.",
             "6f584fcb48": "Miniaturübersicht",
             "19baae651b": "Seitenleiste",
             "973ed6bfbf": "Kombinierter Diff",

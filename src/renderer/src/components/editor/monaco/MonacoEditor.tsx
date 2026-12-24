@@ -8,12 +8,12 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import '@/lib/editor/monaco/monaco-setup'
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { useEditorTypography } from '@/lib/editor/appearance/use-editor-typography'
+import { useEditorMinimap } from '@/lib/editor/appearance/use-editor-minimap'
 import { useContextualCopySetup } from '../contextual-copy/useContextualCopySetup'
 import { MonacoGutterContextMenu } from './MonacoGutterContextMenu'
 import { isLinuxUserAgent } from '../../../app-shell/platform/user-agent-platform'
 import { MAX_TOKENIZATION_LINE_LENGTH } from '@/lib/monaco-languages/monarch-embed-entry-budget'
 import { buildFileEditorWordWrapOptions } from './file-editor-word-wrap-options'
-import { resolveFileEditorMinimapEnabled } from '../../../../../shared/editor/editor-typography'
 import { toEditorModelUri } from '../model-lifetime/identity/editor-model-uri'
 import { getEditorModelOwnerKey } from '../model-lifetime/identity/editor-model-owner'
 import {
@@ -123,7 +123,7 @@ export default function MonacoEditor({
   const contentSyncModeRef = useRef<MonacoContentSyncMode>(contentSyncMode)
 
   const editorWordWrap = useAppStoreKey('settings', (s) => s?.editorWordWrap)
-  const minimapEnabled = useAppStoreKey('settings', resolveFileEditorMinimapEnabled)
+  const minimap = useEditorMinimap('file')
   const inlineBlameEnabled = useAppStoreKey('settings', (s) => s?.editorInlineBlame === true)
   const selectionClipboard = useAppStoreKey(
     'settings',
@@ -331,8 +331,7 @@ export default function MonacoEditor({
       dropIntoEditor: { enabled: false },
       // This global option also affects diff and Peek; it is defense in depth, not protection from Monarch embedding recursion below the cap.
       maxTokenizationLineLength: MAX_TOKENIZATION_LINE_LENGTH,
-      // Monaco 0.55 forcibly disables diff sub-editor minimaps; only file editors honor this setting.
-      minimap: { enabled: minimapEnabled },
+      minimap,
       scrollBeyondLastLine: false,
       ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
       ...buildFileEditorWordWrapOptions(editorWordWrap),
@@ -362,7 +361,7 @@ export default function MonacoEditor({
       autoHeightUsesInternalScroll,
       editorWordWrap,
       language,
-      minimapEnabled,
+      minimap,
       readOnly,
       selectionClipboard,
       typographyOptions

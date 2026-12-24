@@ -3,6 +3,7 @@ import type { editor } from 'monaco-editor'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { useEditorTypography } from '@/lib/editor/appearance/use-editor-typography'
+import { useEditorMinimap } from '@/lib/editor/appearance/use-editor-minimap'
 import { PLUGIN_SYNTAX_EDITOR_OPTIONS } from '@/lib/monaco-languages/plugin-syntax-editor-options'
 import { diffEditorScrollbarOptions } from './diff-editor-scrollbar-options'
 import { buildDiffEditorWhitespaceOptions } from './diff-editor-whitespace-options'
@@ -25,6 +26,7 @@ export function useDiffViewerEditorOptions(
     (settings) => settings?.diffCollapseUnchangedRegions
   )
   const diffTypography = useEditorTypography('diff')
+  const minimap = useEditorMinimap('diff')
   // Why: @monaco-editor/react calls updateOptions whenever this object's identity changes.
   return useMemo<editor.IDiffEditorConstructionOptions>(
     () => ({
@@ -32,7 +34,7 @@ export function useDiffViewerEditorOptions(
       readOnly: !editable,
       originalEditable: false,
       renderSideBySide: sideBySide,
-      minimap: { enabled: false },
+      minimap,
       scrollBeyondLastLine: false,
       ...PLUGIN_SYNTAX_EDITOR_OPTIONS,
       ...monacoTypographyOptions(diffTypography),
@@ -52,6 +54,7 @@ export function useDiffViewerEditorOptions(
       editable,
       sideBySide,
       diffTypography,
+      minimap,
       diffWordWrap,
       diffShowWhitespace,
       diffCollapseUnchangedRegions

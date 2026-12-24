@@ -1,5 +1,6 @@
 import { GENERAL_SETTING_ANCHORS } from '../general/general-setting-anchors'
 import { getGeneralEditorSettingKeywords } from './general-editor-search'
+import { EditorMinimapSettings } from './EditorMinimapSettings'
 import { useState } from 'react'
 import type React from 'react'
 import {
@@ -168,27 +169,7 @@ export function GeneralEditorSettingsSection({
         <EditorKeybindingsSetting settings={settings} updateSettings={updateSettings} />
         <EditorWordWrapSetting settings={settings} updateSettings={updateSettings} />
         <EditorJsonSchemasSetting settings={settings} updateSettings={updateSettings} />
-        <SearchableSetting
-          id={GENERAL_SETTING_ANCHORS.minimap}
-          title={t('auto.components.settings.GeneralEditorSettingsSection.6690b1ffb9', 'Minimap')}
-          description={t(
-            'auto.components.settings.GeneralEditorSettingsSection.51161d1647',
-            'Show the minimap overview when editing a file.'
-          )}
-          keywords={getGeneralEditorSettingKeywords(GENERAL_SETTING_ANCHORS.minimap)}
-        >
-          <SettingsSwitchRow
-            label={t('auto.components.settings.GeneralEditorSettingsSection.6690b1ffb9', 'Minimap')}
-            description={t(
-              'auto.components.settings.GeneralEditorSettingsSection.51161d1647',
-              'Show the minimap overview when editing a file.'
-            )}
-            checked={settings.editorMinimapEnabled}
-            onChange={() =>
-              updateSettings({ editorMinimapEnabled: !settings.editorMinimapEnabled })
-            }
-          />
-        </SearchableSetting>
+        <EditorMinimapSettings settings={settings} updateSettings={updateSettings} />
         <SearchableSetting
           id={GENERAL_SETTING_ANCHORS.inlineBlame}
           title={t('settings.general.inlineBlameTitle', 'Inline Git blame')}

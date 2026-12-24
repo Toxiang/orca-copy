@@ -126,7 +126,6 @@ export function resolveFileEditorWordWrap(editorWordWrap: boolean | undefined): 
   return editorWordWrap === false ? 'off' : 'on'
 }
 
-/** Only file editors honor this; diff and notebook cells always hide the minimap. */
 export function resolveFileEditorMinimapEnabled(
   settings?: Pick<Partial<GlobalSettings>, 'editorMinimapEnabled'> | null
 ): boolean {

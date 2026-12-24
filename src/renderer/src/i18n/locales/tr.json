@@ -2158,6 +2158,11 @@
       }
     },
     "general": {
+      "minimap": {
+        "editorWidth": "Düzenleyici mini harita genişliği",
+        "diffWidth": "Fark mini harita genişliği",
+        "widthDescription": "Piksel cinsinden hedef genişlik. Mini harita dar bölmelerde küçülür."
+      },
       "openInMenu": {
         "keyword": {
           "windsurf": "Windsurf",
@@ -11116,7 +11121,7 @@
         "GeneralEditorSettingsSection": {
           "f80603d293": "Markdown görünümlerinde not kontrollerini gösterin ve ajan devirlerine notları ekleyin.",
           "5f02e6fb21": "Markdown dosyalarında yerel inceleme notu kontrollerini gösterin.",
-          "51161d1647": "Bir dosyayı düzenlerken mini harita önizlemesini gösterin.",
+          "51161d1647": "Dosya ve fark düzenleyicilerinde mini haritayı gösterin.",
           "6690b1ffb9": "Mini Harita",
           "5a1ea6eaa2": "Gizli",
           "73a09aad63": "Gösteriliyor",
@@ -13387,7 +13392,7 @@
             "3ca5ab78a5": "kod",
             "e3919429c0": "genel görünüm",
             "9c72990db8": "küçük harita",
-            "716a4dfb1f": "Bir dosyayı düzenlerken küçük harita genel görünümünü gösterin.",
+            "716a4dfb1f": "Dosya ve fark düzenleyicilerinde mini haritayı gösterin.",
             "6f584fcb48": "Küçük Harita",
             "19baae651b": "kenar çubuğu",
             "973ed6bfbf": "birleşik diff",

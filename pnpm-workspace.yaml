@@ -127,6 +127,7 @@ overrides:
   'app-builder-lib@26.15.3>tar': 8.0.2
   'node-gyp@12.4.0>tar': 8.0.2
 
+patchesDir: config/patches
 patchedDependencies:
   '@vscode/tree-sitter-wasm@0.3.1': config/patches/@vscode__tree-sitter-wasm@0.3.1.patch
   '@radix-ui/react-collapsible@1.1.20': config/patches/@radix-ui__react-collapsible@1.1.20.patch

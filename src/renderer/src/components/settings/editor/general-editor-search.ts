@@ -11,6 +11,23 @@ import { getEditorKeybindingsSearchEntry } from './EditorKeybindingsSetting'
 import { getJsonSchemasSearchEntry } from './EditorJsonSchemasSetting'
 import { getDiffEncodingSearchEntries } from './DiffFileEncodingSettings'
 
+export const getMinimapWidthSearchEntries = createLocalizedCatalog(() => {
+  const description = translate(
+    'settings.general.minimap.widthDescription',
+    'Target width in pixels. The minimap shrinks in narrow panes.'
+  )
+  return {
+    editor: {
+      title: translate('settings.general.minimap.editorWidth', 'Editor minimap width'),
+      description
+    },
+    diff: {
+      title: translate('settings.general.minimap.diffWidth', 'Diff minimap width'),
+      description
+    }
+  }
+})
+
 export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.formatOnSave, getFormatOnSaveSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.finalNewline, getInsertFinalNewlineSearchEntry()),
@@ -138,7 +155,7 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
     title: translate('auto.components.settings.general.search.6f584fcb48', 'Minimap'),
     description: translate(
       'auto.components.settings.general.search.716a4dfb1f',
-      'Show the minimap overview when editing a file.'
+      'Show the minimap overview in file and diff editors.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.general.search.9c72990db8', 'minimap'),
@@ -147,6 +164,8 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.general.search.a0014961ae', 'scroll')
     ]
   }),
+  generalSetting(GENERAL_SETTING_ANCHORS.editorMinimapWidth, getMinimapWidthSearchEntries().editor),
+  generalSetting(GENERAL_SETTING_ANCHORS.diffMinimapWidth, getMinimapWidthSearchEntries().diff),
   generalSetting(GENERAL_SETTING_ANCHORS.jsonSchemas, getJsonSchemasSearchEntry()),
   generalSetting(GENERAL_SETTING_ANCHORS.inlineBlame, {
     title: translate('settings.general.inlineBlameTitle', 'Inline Git blame'),
