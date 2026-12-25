@@ -22,6 +22,7 @@ import { DEFAULT_SOURCE_CONTROL_GROUP_ORDER } from '../source-control/listing/so
 import { DESKTOP_TERMINAL_SCROLLBACK_ROWS_DEFAULT } from '../terminal/replay/terminal-scrollback-policy'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 import { getDefaultWorkspaceCleanupRules } from '../workspace-cleanup/workspace-cleanup-policy'
+import { BUNDLED_IDEA_THEME_ID } from '../plugins/catalog/bundled-plugin-identity'
 
 export function buildDefaultSettings(args: {
   workspaceDir: string
@@ -54,10 +55,11 @@ export function buildDefaultSettings(args: {
     theme: 'system',
     pluginAppTheme: null,
     pluginAppThemeLight: null,
-    pluginAppThemeDark: null,
+    pluginAppThemeDark: BUNDLED_IDEA_THEME_ID,
     editorThemeLight: null,
     editorThemeDark: null,
     pluginIconTheme: null,
+    retiredBundledThemePlugins: [],
     leftSidebarAppearanceMode: 'default',
     leftSidebarTintColor: DEFAULT_LEFT_SIDEBAR_TINT_COLOR,
     leftSidebarTintOpacity: DEFAULT_LEFT_SIDEBAR_TINT_OPACITY,

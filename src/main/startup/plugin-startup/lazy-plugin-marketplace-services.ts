@@ -5,6 +5,7 @@ import type { PluginKillListEntry } from '../../../shared/plugins/catalog/plugin
 import type { PluginMarketplaceService } from '../../plugins/catalog/plugin-marketplace-service'
 import type { PluginMarketplaceInstaller } from '../../plugins/catalog/plugin-marketplace-installer'
 import { getActiveTeamCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import { clearRetiredThemePluginFactOnInstall } from '../../plugins/installation/plugin-removal-settings'
 
 export type PluginMarketplaceServicesPair = {
   marketplace: PluginMarketplaceService
@@ -60,7 +61,9 @@ export function createLazyPluginMarketplaceServicesLoader(deps: {
                   store: deps.store,
                   pluginService: deps.core.pluginService,
                   pluginKey
-                })
+                }),
+              clearRetiredThemeFact: (pluginKey) =>
+                clearRetiredThemePluginFactOnInstall(deps.store, pluginKey)
             })
             if (deps.core.ensurePluginMarketplaceServices === load) {
               deps.core.pluginMarketplaceService = marketplace

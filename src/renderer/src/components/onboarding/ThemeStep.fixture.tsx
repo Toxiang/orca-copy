@@ -67,11 +67,11 @@ export const pickedPalette = defineFixture({
   render: () => <ThemeStepHarness initialTheme="dark" />
 })
 
-export const pickedPluginLight = defineFixture({
+export const pickedPluginDark = defineFixture({
   width: 1036,
   setup: seedWithoutGhostty,
-  interact: pickLook('plugin:stablyai.orca-github-vscode-theme/github-light-default'),
-  render: () => <ThemeStepHarness initialTheme="light" />
+  interact: pickLook('plugin:toxiang.gradianto-deep-ocean/gradianto-deep-ocean'),
+  render: () => <ThemeStepHarness initialTheme="dark" />
 })
 
 export const systemWithGhostty = defineFixture({

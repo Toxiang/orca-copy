@@ -114,6 +114,85 @@ describe('plugin install trust', () => {
     })
   })
 
+  it('allows bundled content only from the bundled IDEA-Theme identity and only when data-only', async () => {
+    const pluginsDir = await tempRoot('orca-plugin-installs-')
+    const dataPath = await tempRoot('orca-idea-theme-')
+    await writeFile(
+      join(dataPath, 'orca-plugin.json'),
+      JSON.stringify({
+        manifestVersion: 2,
+        id: 'gradianto-deep-ocean',
+        name: 'IDEA-Theme',
+        version: '1.0.1',
+        execution: 'data',
+        engines: { orca: '>=1.4.250' },
+        contributes: {},
+        capabilities: []
+      })
+    )
+
+    await expect(
+      installBundledPlugin({
+        pluginsDir,
+        sourcePath: dataPath,
+        hostVersion: '1.4.321',
+        expectedPluginKey: 'toxiang.gradianto-deep-ocean'
+      })
+    ).resolves.toMatchObject({ ok: true, pluginKey: 'toxiang.gradianto-deep-ocean' })
+
+    const nonDataPath = await tempRoot('orca-idea-theme-code-')
+    await writeFile(
+      join(nonDataPath, 'orca-plugin.json'),
+      JSON.stringify({
+        manifestVersion: 2,
+        id: 'gradianto-deep-ocean',
+        name: 'IDEA-Theme',
+        version: '1.0.1',
+        execution: 'declarative',
+        engines: { orca: '>=1.4.250' },
+        contributes: {},
+        capabilities: []
+      })
+    )
+    await expect(
+      installBundledPlugin({
+        pluginsDir: await tempRoot('orca-plugin-installs-'),
+        sourcePath: nonDataPath,
+        hostVersion: '1.4.321',
+        expectedPluginKey: 'toxiang.gradianto-deep-ocean'
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: 'bundled third-party plugins must be data-only'
+    })
+
+    const otherPath = await tempRoot('orca-other-bundled-')
+    await writeFile(
+      join(otherPath, 'orca-plugin.json'),
+      JSON.stringify({
+        manifestVersion: 2,
+        id: 'tools',
+        name: 'Tools',
+        version: '1.0.0',
+        execution: 'data',
+        engines: { orca: '>=1.4.250' },
+        contributes: {},
+        capabilities: []
+      })
+    )
+    await expect(
+      installBundledPlugin({
+        pluginsDir: await tempRoot('orca-plugin-installs-'),
+        sourcePath: otherPath,
+        hostVersion: '1.4.321',
+        expectedPluginKey: 'acme.tools'
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: 'bundled plugins must use a supported bundled identity'
+    })
+  })
+
   it('blocks a killed plugin even when the caller bypasses marketplace UI', async () => {
     const sourcePath = await tempRoot('orca-killed-plugin-')
     const pluginsDir = await tempRoot('orca-plugin-installs-')

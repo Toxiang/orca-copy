@@ -8,6 +8,7 @@ import {
   installPluginFromLocalPath
 } from '../../plugins/installation/plugin-install'
 import { uninstallInstalledPlugin } from '../../plugins/installation/plugin-uninstall'
+import { clearRetiredThemePluginFactOnInstall } from '../../plugins/installation/plugin-removal-settings'
 import { assertTeamAllowsUncatalogedPlugin } from '../../plugins/installation/plugin-team-install-policy'
 import { readApprovedPluginNewFileTemplate } from '../../plugins/contributions/plugin-new-file-template'
 import { readPluginPanelImage } from '../../plugins/panels/panel-lifetime/plugin-panel-image'
@@ -116,6 +117,7 @@ export function registerPluginManagementHandlers(
             blockedPluginReason
           })
     if (result.ok) {
+      clearRetiredThemePluginFactOnInstall(store, result.pluginKey)
       await pluginService.refresh()
     }
     return result

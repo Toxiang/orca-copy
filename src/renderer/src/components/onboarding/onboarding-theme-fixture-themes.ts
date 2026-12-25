@@ -6,14 +6,30 @@ import type { PluginThemeRegistration } from '../../../../shared/plugins/artifac
 import type { PluginTerminalThemeRegistration } from '../../../../shared/plugins/artifacts/plugin-terminal-theme-artifact'
 
 // Why real artifacts: the gallery should be judged against the themes Orca actually bundles.
-const appThemeFiles = import.meta.glob<{ base: 'dark' | 'light'; tokens: Record<string, string> }>(
-  '../../../../../resources/plugins/launch/stablyai.orca-{github-vscode-theme,vscode-default-themes}/themes/*.json',
-  { eager: true, import: 'default' }
-)
-const terminalThemeFiles = import.meta.glob<PluginTerminalThemeRegistration['terminal']>(
-  '../../../../../resources/plugins/launch/stablyai.orca-github-vscode-theme/terminal/*.json',
-  { eager: true, import: 'terminal' }
-)
+const appThemeFiles = import.meta.glob<{
+  base: 'dark' | 'light'
+  tokens: Record<string, string>
+}>('../../../../../resources/plugins/launch/toxiang.gradianto-deep-ocean/themes/*.json', {
+  eager: true,
+  import: 'default'
+})
+const terminalThemeFiles = import.meta.glob<{
+  mode: PluginTerminalThemeRegistration['mode']
+  terminal: PluginTerminalThemeRegistration['terminal']
+}>('../../../../../resources/plugins/launch/toxiang.gradianto-deep-ocean/terminal/*.json', {
+  eager: true,
+  import: 'default'
+})
+const manifests = import.meta.glob<{
+  name: string
+  contributes: {
+    themes: { id: string; title: string }[]
+    terminalThemes?: { id: string; title: string }[]
+  }
+}>('../../../../../resources/plugins/launch/toxiang.gradianto-deep-ocean/orca-plugin.json', {
+  eager: true,
+  import: 'default'
+})
 
 const fileId = (path: string): string =>
   path
@@ -21,16 +37,18 @@ const fileId = (path: string): string =>
     .pop()!
     .replace(/\.json$/, '')
 const pluginKey = (path: string): string => path.match(/launch\/([^/]+)\//)![1]
-const manifests = import.meta.glob<{ contributes: { themes: { id: string; title: string }[] } }>(
-  '../../../../../resources/plugins/launch/stablyai.orca-{github-vscode-theme,vscode-default-themes}/orca-plugin.json',
-  { eager: true, import: 'default' }
+const manifestByPluginKey = new Map(
+  Object.entries(manifests).map(([path, manifest]) => [pluginKey(path), manifest] as const)
 )
 const titles = new Map(
   Object.values(manifests).flatMap((manifest) =>
-    manifest.contributes.themes.map((theme) => [theme.id, theme.title] as const)
+    [...manifest.contributes.themes, ...(manifest.contributes.terminalThemes ?? [])].map(
+      (theme) => [theme.id, theme.title] as const
+    )
   )
 )
 const titleCase = (id: string): string => titles.get(id) ?? id
+const pluginName = (key: string): string => manifestByPluginKey.get(key)?.name ?? key
 
 const appThemes: PluginThemeRegistration[] = Object.entries(appThemeFiles).map(([path, file]) => ({
   id: `plugin:${pluginKey(path)}/${fileId(path)}`,
@@ -38,17 +56,17 @@ const appThemes: PluginThemeRegistration[] = Object.entries(appThemeFiles).map((
   tokens: file.tokens,
   revision: '1',
   pluginKey: pluginKey(path),
-  pluginName: pluginKey(path).includes('github') ? 'GitHub Themes' : 'VS Code Themes',
+  pluginName: pluginName(pluginKey(path)),
   label: titleCase(fileId(path))
 }))
 const terminalThemes: PluginTerminalThemeRegistration[] = Object.entries(terminalThemeFiles).map(
-  ([path, terminal]) => ({
+  ([path, file]) => ({
     id: `plugin:${pluginKey(path)}/${fileId(path)}`,
     pluginKey: pluginKey(path),
-    pluginName: 'GitHub Themes',
+    pluginName: pluginName(pluginKey(path)),
     label: titleCase(fileId(path)),
-    mode: fileId(path).includes('light') ? 'light' : 'dark',
-    terminal
+    mode: file.mode,
+    terminal: file.terminal
   })
 )
 

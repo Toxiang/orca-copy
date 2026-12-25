@@ -3,11 +3,27 @@ import type {
   AppThemeSlotSelection,
   CodeEditorThemeChoice
 } from './plugin-appearance-settings-types'
+import { MATCH_TERMINAL_APP_THEME } from './plugin-appearance-settings-types'
+export { MATCH_TERMINAL_APP_THEME } from './plugin-appearance-settings-types'
+export {
+  hasLegacyMatchTerminalSidebar,
+  legacyMatchTerminalSidebarWrite,
+  syncLegacyMatchTerminalSidebar
+} from './plugin-theme-legacy-sidebar'
 import type { TerminalPluginPalette } from '../../terminal-themes/terminal-color-overrides'
+import { DEFAULT_TERMINAL_THEME_LIGHT } from '../../terminal-themes/terminal-theme-defaults'
 import {
   hasUsableTerminalThemeColors,
   normalizeTerminalColorOverrides
 } from '../../terminal-themes/terminal-custom-themes'
+import {
+  BUNDLED_IDEA_THEME_ID,
+  BUNDLED_IDEA_THEME_TERMINAL_THEME_ID,
+  normalizeRetiredThemePlugins,
+  isRetiredBundledThemePluginKey,
+  retiredBundledThemePluginKey,
+  retiredBundledThemeBase
+} from '../catalog/bundled-plugin-identity'
 
 type PluginThemeSettings = Pick<
   GlobalSettings,
@@ -19,10 +35,8 @@ type PluginThemeSettings = Pick<
   | 'pluginIconTheme'
   | 'themeBeforePlugin'
   | 'terminalPluginPalettes'
+  | 'retiredBundledThemePlugins'
 >
-
-/** The app theme slot value that paints Orca from the active terminal theme's colors. */
-export const MATCH_TERMINAL_APP_THEME = 'match-terminal' satisfies AppThemeSlotSelection
 
 /** The setting that holds the app theme for one light/dark mode. */
 export function pluginAppThemeSlotUpdate(
@@ -55,7 +69,7 @@ function editorThemeChoice(value: unknown): CodeEditorThemeChoice | null {
   return value === 'light' || value === 'dark' ? value : contentId(value)
 }
 
-function palettes(value: unknown): TerminalPluginPalette[] {
+export function normalizePluginTerminalPalettes(value: unknown): TerminalPluginPalette[] {
   if (!Array.isArray(value)) {
     return []
   }
@@ -109,71 +123,95 @@ export function normalizePluginThemeSettings(
       theme === 'system' || theme === 'dark' || theme === 'light' ? theme : null
   }
   if ('terminalPluginPalettes' in input) {
-    result.terminalPluginPalettes = palettes(input.terminalPluginPalettes)
+    result.terminalPluginPalettes = normalizePluginTerminalPalettes(input.terminalPluginPalettes)
+  }
+  if ('retiredBundledThemePlugins' in input) {
+    result.retiredBundledThemePlugins = normalizeRetiredThemePlugins(
+      input.retiredBundledThemePlugins
+    )
   }
   return result
 }
 
-type MatchTerminalSidebarSettings = Partial<
-  Pick<GlobalSettings, 'pluginAppThemeLight' | 'pluginAppThemeDark' | 'leftSidebarAppearanceMode'>
+type RetiredBundledThemeSettingsInput = Partial<
+  Pick<
+    GlobalSettings,
+    | 'pluginAppTheme'
+    | 'pluginAppThemeDark'
+    | 'pluginAppThemeLight'
+    | 'editorThemeDark'
+    | 'editorThemeLight'
+    | 'terminalThemeDark'
+    | 'terminalThemeLight'
+    | 'terminalPluginPalettes'
+    | 'themeBeforePlugin'
+  >
 >
 
-/** Whether stored settings carry the sidebar value from before the app theme slots existed (or
- *  from an older Orca that cleared the slots it didn't understand). */
-export function hasLegacyMatchTerminalSidebar(settings: MatchTerminalSidebarSettings): boolean {
-  return (
-    settings.leftSidebarAppearanceMode === 'match-terminal' &&
-    settings.pluginAppThemeLight !== MATCH_TERMINAL_APP_THEME &&
-    settings.pluginAppThemeDark !== MATCH_TERMINAL_APP_THEME
-  )
-}
-
-/**
- * Keeps the sidebar's "Match Terminal" value in step with the app theme slots. Older Orca only
- * reads the sidebar value, so it is written while a slot matches the terminal; a legacy write of
- * it fills the empty slots, and a slot holding a plugin theme keeps it.
- */
-export function syncLegacyMatchTerminalSidebar(
-  settings: MatchTerminalSidebarSettings,
-  legacyWrite: boolean
-): Required<MatchTerminalSidebarSettings> {
-  const slot = (value: AppThemeSlotSelection | null | undefined): AppThemeSlotSelection | null =>
-    value ?? (legacyWrite ? MATCH_TERMINAL_APP_THEME : null)
-  const pluginAppThemeLight = slot(settings.pluginAppThemeLight)
-  const pluginAppThemeDark = slot(settings.pluginAppThemeDark)
-  const matches =
-    pluginAppThemeLight === MATCH_TERMINAL_APP_THEME ||
-    pluginAppThemeDark === MATCH_TERMINAL_APP_THEME
-  return {
-    pluginAppThemeLight,
-    pluginAppThemeDark,
-    leftSidebarAppearanceMode:
-      settings.leftSidebarAppearanceMode === 'tinted'
-        ? 'tinted'
-        : matches
-          ? 'match-terminal'
-          : 'default'
-  }
-}
-
-/** The settings write that keeps the sidebar value in step; empty when it touches neither. */
-export function legacyMatchTerminalSidebarWrite(
-  current: MatchTerminalSidebarSettings,
-  updates: Partial<GlobalSettings>
+/** Replaces choices of the retired bundled GitHub/VS Code themes with their replacement. */
+export function migrateRetiredBundledThemeSettings(
+  settings: RetiredBundledThemeSettingsInput,
+  retiredPluginKeys: unknown
 ): Partial<GlobalSettings> {
-  if (
-    !('pluginAppThemeLight' in updates) &&
-    !('pluginAppThemeDark' in updates) &&
-    !('leftSidebarAppearanceMode' in updates)
-  ) {
+  const retiredKeys = new Set(normalizeRetiredThemePlugins(retiredPluginKeys))
+  if (retiredKeys.size === 0) {
     return {}
   }
-  // Why slots absent: a full-settings write carries the mirror next to the slots it chose.
-  const legacyWrite =
-    updates.leftSidebarAppearanceMode === 'match-terminal' &&
-    !('pluginAppThemeLight' in updates) &&
-    !('pluginAppThemeDark' in updates)
-  return syncLegacyMatchTerminalSidebar({ ...current, ...updates }, legacyWrite)
+  const retiredBy = (value: unknown): boolean => {
+    const key = retiredBundledThemePluginKey(value)
+    return key !== null && retiredKeys.has(key)
+  }
+  const update: Partial<GlobalSettings> = {}
+  if (retiredBy(settings.pluginAppTheme)) {
+    const base = retiredBundledThemeBase(settings.pluginAppTheme)
+    update.pluginAppTheme = null
+    update.themeBeforePlugin = null
+    if (base === 'dark' && settings.pluginAppThemeDark === undefined) {
+      update.pluginAppThemeDark = BUNDLED_IDEA_THEME_ID
+    } else if (base === 'light' && settings.pluginAppThemeLight === undefined) {
+      update.pluginAppThemeLight = null
+    }
+  }
+  if (retiredBy(settings.pluginAppThemeDark)) {
+    update.pluginAppThemeDark = BUNDLED_IDEA_THEME_ID
+  }
+  if (retiredBy(settings.pluginAppThemeLight)) {
+    update.pluginAppThemeLight = null
+  }
+  if (retiredBy(settings.editorThemeDark)) {
+    update.editorThemeDark = BUNDLED_IDEA_THEME_ID
+  }
+  if (retiredBy(settings.editorThemeLight)) {
+    update.editorThemeLight = 'light'
+  }
+  if (retiredBy(settings.terminalThemeDark)) {
+    update.terminalThemeDark = BUNDLED_IDEA_THEME_TERMINAL_THEME_ID
+  }
+  if (retiredBy(settings.terminalThemeLight)) {
+    update.terminalThemeLight = DEFAULT_TERMINAL_THEME_LIGHT
+  }
+  if (settings.terminalPluginPalettes !== undefined) {
+    const normalized = normalizePluginTerminalPalettes(settings.terminalPluginPalettes)
+    const kept = normalized.filter((palette) => !retiredBy(palette.id))
+    const hadRetired =
+      Array.isArray(settings.terminalPluginPalettes) &&
+      settings.terminalPluginPalettes.some((palette) => {
+        const id =
+          typeof palette === 'object' && palette !== null && 'id' in palette ? palette.id : null
+        return retiredBy(id)
+      })
+    if (hadRetired || kept.length !== normalized.length) {
+      update.terminalPluginPalettes = kept
+    }
+  }
+  return update
+}
+
+export function hasRetiredBundledThemeReferences(
+  settings: RetiredBundledThemeSettingsInput,
+  retiredPluginKeys: unknown
+): boolean {
+  return Object.keys(migrateRetiredBundledThemeSettings(settings, retiredPluginKeys)).length > 0
 }
 
 function ownedBy(id: string | null | undefined, pluginKey: string): boolean {
@@ -196,38 +234,62 @@ export function pluginThemeSettingsAfterRemoval(
     | 'themeBeforePlugin'
     | 'terminalPluginPalettes'
   >,
-  pluginKey: string
+  pluginKey: string,
+  options: { retiredBundledTheme?: boolean } = {}
 ): Partial<GlobalSettings> {
   const update: Partial<GlobalSettings> = {}
-  if (ownedBy(settings.pluginAppTheme, pluginKey)) {
-    update.pluginAppTheme = null
-    update.themeBeforePlugin = null
-    update.theme = settings.themeBeforePlugin ?? settings.theme
-  }
+  const retiredBundledTheme =
+    options.retiredBundledTheme === true && isRetiredBundledThemePluginKey(pluginKey)
   if (ownedBy(settings.pluginAppThemeLight, pluginKey)) {
     update.pluginAppThemeLight = null
   }
   if (ownedBy(settings.pluginAppThemeDark, pluginKey)) {
-    update.pluginAppThemeDark = null
+    update.pluginAppThemeDark = retiredBundledTheme ? BUNDLED_IDEA_THEME_ID : null
+  }
+  if (ownedBy(settings.pluginAppTheme, pluginKey)) {
+    const legacyBase = retiredBundledThemeBase(settings.pluginAppTheme)
+    update.pluginAppTheme = null
+    update.themeBeforePlugin = null
+    update.theme = settings.themeBeforePlugin ?? settings.theme
+    if (retiredBundledTheme && legacyBase === 'dark' && settings.pluginAppThemeDark === undefined) {
+      update.pluginAppThemeDark = BUNDLED_IDEA_THEME_ID
+    } else if (
+      retiredBundledTheme &&
+      legacyBase === 'light' &&
+      settings.pluginAppThemeLight === undefined
+    ) {
+      update.pluginAppThemeLight = null
+    }
   }
   if (ownedBy(settings.editorThemeLight, pluginKey)) {
-    update.editorThemeLight = null
+    update.editorThemeLight = retiredBundledTheme ? 'light' : null
   }
   if (ownedBy(settings.editorThemeDark, pluginKey)) {
-    update.editorThemeDark = null
+    update.editorThemeDark = retiredBundledTheme ? BUNDLED_IDEA_THEME_ID : null
   }
   if (ownedBy(settings.pluginIconTheme, pluginKey)) {
     update.pluginIconTheme = null
   }
   if (ownedBy(settings.terminalThemeDark, pluginKey)) {
-    update.terminalThemeDark = ''
+    update.terminalThemeDark = retiredBundledTheme ? BUNDLED_IDEA_THEME_TERMINAL_THEME_ID : ''
   }
   if (ownedBy(settings.terminalThemeLight, pluginKey)) {
-    update.terminalThemeLight = ''
+    update.terminalThemeLight = retiredBundledTheme ? DEFAULT_TERMINAL_THEME_LIGHT : ''
   }
-  const kept = (settings.terminalPluginPalettes ?? []).filter((p) => !ownedBy(p.id, pluginKey))
-  if (kept.length !== (settings.terminalPluginPalettes ?? []).length) {
-    update.terminalPluginPalettes = kept
+  if (settings.terminalPluginPalettes !== undefined) {
+    const normalized = normalizePluginTerminalPalettes(settings.terminalPluginPalettes)
+    const kept = normalized.filter((palette) => !ownedBy(palette.id, pluginKey))
+    const hadOwned =
+      Array.isArray(settings.terminalPluginPalettes) &&
+      settings.terminalPluginPalettes.some((palette) =>
+        ownedBy(
+          typeof palette === 'object' && palette !== null && 'id' in palette ? palette.id : null,
+          pluginKey
+        )
+      )
+    if (hadOwned || kept.length !== normalized.length) {
+      update.terminalPluginPalettes = kept
+    }
   }
   return update
 }

@@ -5,6 +5,7 @@ const { isAbsolute, join, relative, resolve, sep } = require('node:path')
 const MAX_PLUGIN_FILES = 2_000
 const MAX_PLUGIN_TOTAL_BYTES = 50 * 1024 * 1024
 const sourcePluginsDir = resolve(__dirname, '../../../..', 'resources', 'plugins')
+const THIRD_PARTY_BUNDLED_DATA_KEYS = new Set(['toxiang.gradianto-deep-ocean'])
 
 function hashLength(hash, length) {
   const framedLength = Buffer.allocUnsafe(8)
@@ -94,9 +95,15 @@ function verifyPackagedPluginResources(resourcesDir) {
       throw new Error('[verify-packaged-plugin-resources] bundled plugin path escapes launch root')
     }
     const manifest = readJsonFile(join(pluginRoot, 'orca-plugin.json'), 'plugin manifest')
-    if (`${manifest.publisher}.${manifest.id}` !== entry.pluginKey) {
+    const publisher = manifest.publisher ?? entry.pluginKey.slice(0, entry.pluginKey.indexOf('.'))
+    if (`${publisher}.${manifest.id}` !== entry.pluginKey) {
       throw new Error(
         `[verify-packaged-plugin-resources] manifest identity does not match ${entry.pluginKey}`
+      )
+    }
+    if (THIRD_PARTY_BUNDLED_DATA_KEYS.has(entry.pluginKey) && manifest.execution !== 'data') {
+      throw new Error(
+        `[verify-packaged-plugin-resources] third-party bundled ${entry.pluginKey} must be data-only`
       )
     }
     if (hashPackagedPluginTree(pluginRoot) !== entry.contentHash) {

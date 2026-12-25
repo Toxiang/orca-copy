@@ -75,6 +75,14 @@ export function usePluginAppThemeSync(): void {
   const updateSettings = appStoreActions.updateSettings
   const dark = useSettingsDarkTheme()
   const legacyPluginAppThemeId = useAppStoreKey('settings', (settings) => settings?.pluginAppTheme)
+  const darkSlotMissing = useAppStoreKey(
+    'settings',
+    (settings) => settings?.pluginAppThemeDark === undefined
+  )
+  const lightSlotMissing = useAppStoreKey(
+    'settings',
+    (settings) => settings?.pluginAppThemeLight === undefined
+  )
   // Undefined skips startup validation, null means no cached plugin can apply.
   const startupTheme = useAppStoreFields(['settings'], ({ settings }) => {
     if (loaded || !settings) {
@@ -102,11 +110,12 @@ export function usePluginAppThemeSync(): void {
   useEffect(() => {
     // Why wait for the theme: only it knows which slot it belongs in; `theme` already holds its base.
     if (legacy) {
+      const slotMissing = legacy.base === 'dark' ? darkSlotMissing : lightSlotMissing
       void updateSettings({
-        ...pluginAppThemeSlotUpdate(legacy.base, legacy.id),
+        ...(slotMissing ? pluginAppThemeSlotUpdate(legacy.base, legacy.id) : {}),
         pluginAppTheme: null,
         themeBeforePlugin: null
       })
     }
-  }, [legacy, updateSettings])
+  }, [legacy, darkSlotMissing, lightSlotMissing, updateSettings])
 }

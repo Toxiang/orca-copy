@@ -31,6 +31,8 @@ import {
   localPluginPublisher
 } from '../../../shared/plugins/installation/plugin-publisher-derivation'
 import { isSameGitRepository } from '../../../shared/plugins/catalog/plugin-marketplace'
+import { isBundledThirdPartyPluginKey } from '../../../shared/plugins/catalog/bundled-plugin-identity'
+import { pluginExecutionProfile } from '../../../shared/plugins/contributions/plugin-execution-profile'
 import { pluginCatalogTakeoverError, type RegisteredCatalogs } from './plugin-catalog-install-guard'
 import { declaredPublisher, installedPublisherFor } from './plugin-install-publisher'
 
@@ -96,6 +98,11 @@ export async function installBundledPlugin(input: {
       resolvedCommit: null,
       identity: { pluginKey: input.expectedPluginKey },
       repairCorruptedVersion: true,
+      manifestError: (manifest) =>
+        isBundledThirdPartyPluginKey(input.expectedPluginKey) &&
+        pluginExecutionProfile(manifest) !== 'data'
+          ? 'bundled third-party plugins must be data-only'
+          : null,
       blockedPluginReason: input.blockedPluginReason
     })
   })

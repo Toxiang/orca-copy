@@ -55,6 +55,13 @@ describe('host terminal theme settings over settings.get / settings.update', () 
       terminalThemeLight: DEFAULT_TERMINAL_THEME_LIGHT,
       terminalUseSeparateLightTheme: true
     })
+    expect(controller.get().retiredBundledThemePlugins).toEqual([])
+    store.updateSettings({
+      retiredBundledThemePlugins: ['not-retired', 'stablyai.orca-github-vscode-theme']
+    })
+    expect(controller.get().retiredBundledThemePlugins).toEqual([
+      'stablyai.orca-github-vscode-theme'
+    ])
     expect(readMobileTheme()?.theme.background).toBe('#282c34')
 
     const parsed = SettingsUpdate.parse({

@@ -6,6 +6,9 @@ export type CodeEditorThemeChoice = 'light' | 'dark' | `plugin:${string}`
 /** An app theme slot's source: a plugin theme's id, or colors derived from the active terminal theme. */
 export type AppThemeSlotSelection = `plugin:${string}` | 'match-terminal'
 
+/** The app theme slot value that paints Orca from the active terminal theme's colors. */
+export const MATCH_TERMINAL_APP_THEME = 'match-terminal' satisfies AppThemeSlotSelection
+
 /** Appearance choices that come from plugins. */
 export type PluginAppearanceSettings = {
   /** App theme painted while Orca is light; null keeps the built-in colors. */
@@ -25,4 +28,7 @@ export type PluginAppearanceSettings = {
   /** Palettes of the selected plugin terminal themes, so main, headless serve and relays
    *  resolve them without the plugin loaded. Only selected themes are kept. */
   terminalPluginPalettes?: TerminalPluginPalette[]
+  /** Host-published fact: bundled theme plugins Orca actually retired, so paired browsers can
+   *  migrate their local theme choices without mistaking a same-id marketplace install. */
+  retiredBundledThemePlugins?: string[]
 }

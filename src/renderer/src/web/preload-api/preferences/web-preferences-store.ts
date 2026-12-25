@@ -21,6 +21,9 @@ import { zcodePlanSiteOwner, settingsForZcodePlanSiteOwner } from './web-zcode-p
 import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
 import { seedBrowserCohortDefaults } from './web-defaults-cohort'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
+import { writeStoredSettings } from './web-stored-settings'
+
+export { writeStoredSettings } from './web-stored-settings'
 
 let skillsPageOwner: string | null = null
 
@@ -33,7 +36,10 @@ export function getStoredSettings(): GlobalSettings {
   const rawStoredSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
   const hasStoredSettings = prefNorm.isStoredSettingsObject(rawStoredSettings)
   const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
-  const migratedStored = prefNorm.migrateStoredWebSettings(stored)
+  const retiredFacts = prefNorm.readRetiredThemeFactsForEnvironment(
+    webRuntimeState.activeEnvironment?.id ?? null
+  )
+  const migratedStored = prefNorm.migrateStoredWebSettings(stored, retiredFacts)
   seedBrowserCohortDefaults(migratedStored, rawStoredSettings)
   delete migratedStored.nativeChatAutoContinueAfterUsageLimit
   if (
@@ -51,8 +57,7 @@ export function getStoredSettings(): GlobalSettings {
       stored.terminalCustomThemes !== migratedStored.terminalCustomThemes ||
       stored.terminalColorOverridesSplit !== migratedStored.terminalColorOverridesSplit ||
       stored.uiLanguage !== migratedStored.uiLanguage ||
-      stored.pluginAppThemeLight !== migratedStored.pluginAppThemeLight ||
-      stored.pluginAppThemeDark !== migratedStored.pluginAppThemeDark ||
+      prefNorm.pluginThemeChoicesChanged(stored, migratedStored) ||
       stored.experimentalAppRail !== migratedStored.experimentalAppRail ||
       stored.experimentalActivityCenter !== migratedStored.experimentalActivityCenter ||
       stored.showMobileButton !== migratedStored.showMobileButton ||
@@ -86,31 +91,22 @@ export function getStoredSettings(): GlobalSettings {
   delete settings.nativeChatAutoContinueAfterUsageLimit
   delete settings.zcodePlanSite
   settings.floatingTerminalEnabled = false // A browser tab cannot host it, whatever was stored (#40268).
+  Reflect.deleteProperty(settings, 'retiredBundledThemePlugins')
   return settings
 }
 
-export function writeStoredSettings(
-  settings: GlobalSettings,
-  explicitActiveRuntimeEnvironmentId?: string | null
-): void {
-  const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
-  const durable = prefNorm.retainOriginalWebChatSetting(settings, stored)
-  delete durable.nativeChatAutoContinueAfterUsageLimit
-  delete durable.skillsPageAvailable
-  if (explicitActiveRuntimeEnvironmentId !== undefined) {
-    durable.activeRuntimeEnvironmentId = explicitActiveRuntimeEnvironmentId
-  } else {
-    if (Object.hasOwn(stored, 'activeRuntimeEnvironmentId')) {
-      durable.activeRuntimeEnvironmentId = stored.activeRuntimeEnvironmentId ?? null
-    } else {
-      delete durable.activeRuntimeEnvironmentId
-    }
-  }
-  writeJson(SETTINGS_STORAGE_KEY, durable)
-}
-
-function settleRuntimeSettings(patch: Partial<GlobalSettings>): GlobalSettings {
-  const next = prefNorm.mergeSettings(getStoredSettings(), patch)
+function settleRuntimeSettings(
+  patch: Partial<GlobalSettings>,
+  environmentId: string | null = requireActiveEnvironmentOrNull()?.id ?? null
+): GlobalSettings {
+  const hostFact = Object.hasOwn(patch, 'retiredBundledThemePlugins')
+    ? prefNorm.rememberRetiredThemeFactsForEnvironment(
+        environmentId,
+        patch.retiredBundledThemePlugins
+      )
+    : null
+  const base = prefNorm.withHostRetiredBundledThemes(getStoredSettings(), hostFact)
+  const next = prefNorm.mergeSettings(base, patch)
   writeStoredSettings(next)
   return next
 }
@@ -127,7 +123,11 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
     const result = await callRuntimeResult<SettingsResult>('settings.get', undefined, 15_000)
     const runtimeSettings = followHostVoiceSettings(local, result.settings)
     const currentEnvironment = requireActiveEnvironmentOrNull()
-    if (currentEnvironment?.id === requestedEnvironment.id) {
+    const sameEnv = prefNorm.isSameRuntimeEnvironment(currentEnvironment, requestedEnvironment)
+    if (!sameEnv) {
+      Reflect.deleteProperty(runtimeSettings, 'retiredBundledThemePlugins')
+    }
+    if (sameEnv) {
       const visibilityDefaults = normalizeWorktreeVisibilityDefaults(
         result.settings.worktreeVisibilityDefaults
       )
@@ -138,11 +138,7 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
     }
     Object.assign(
       runtimeSettings,
-      cardPreferences.read(
-        result.settings,
-        requestedEnvironment.id,
-        currentEnvironment?.id === requestedEnvironment.id
-      )
+      cardPreferences.read(result.settings, requestedEnvironment.id, sameEnv)
     )
     if (typeof result.settings.minimaxGroupId === 'string') {
       runtimeSettings.minimaxGroupId = result.settings.minimaxGroupId
@@ -172,15 +168,15 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
     Object.assign(
       runtimeSettings,
       prefNorm.runtimeChatPermissionSetting(result.settings),
-      prefNorm.isSameRuntimeEnvironment(currentEnvironment, requestedEnvironment)
-        ? prefNorm.runtimeWorkspaceDirectorySettings(result.settings)
-        : {}
+      sameEnv ? prefNorm.runtimeWorkspaceDirectorySettings(result.settings) : {}
     )
     chatSettings.publish(requestedEnvironment, result.settings)
     // Read-only host capability; a host without a sharing service omits it, which must not keep a stale local grant.
     runtimeSettings.artifactSharingEnabled = result.settings.artifactSharingEnabled === true
     runtimeSettings.agentSkillSharingEnabled = result.settings.agentSkillSharingEnabled === true
-    return settingsForActiveVisibilityOwner(settleRuntimeSettings(runtimeSettings))
+    return settingsForActiveVisibilityOwner(
+      settleRuntimeSettings(runtimeSettings, sameEnv ? requestedEnvironment.id : null)
+    )
   } catch {
     // Why: unpaired/offline web clients keep a local settings fallback.
     return settingsForActiveVisibilityOwner(getStoredSettings())
@@ -259,22 +255,23 @@ export async function syncRuntimeBackedSettings(
         chatSettings.publish(requestedEnvironment, result.settings)
         const runtimeSettings = prefNorm.stripBrowserLocalRuntimeSettings(result.settings)
         delete runtimeSettings.activeRuntimeEnvironmentId
-        const sameEnvironment = prefNorm.isSameRuntimeEnvironment(
+        const sameEnv = prefNorm.isSameRuntimeEnvironment(
           requireActiveEnvironmentOrNull(),
           requestedEnvironment
         )
         const updatedVisibilityDefaults = normalizeWorktreeVisibilityDefaults(
           runtimeSettings.worktreeVisibilityDefaults
         )
-        if (sameEnvironment && updatedVisibilityDefaults) {
+        if (sameEnv && updatedVisibilityDefaults) {
           webRuntimeState.worktreeVisibilityDefaultsRuntimeEnvironmentId = requestedEnvironment.id
           webRuntimeState.worktreeVisibilityDefaultsRuntimeValue = updatedVisibilityDefaults
         }
         delete runtimeSettings.worktreeVisibilityDefaults
-        if (!sameEnvironment) {
+        if (!sameEnv) {
+          Reflect.deleteProperty(runtimeSettings, 'retiredBundledThemePlugins')
           prefNorm.stripStaleEnvironmentRuntimeSettings(runtimeSettings)
         }
-        return settleRuntimeSettings(runtimeSettings)
+        return settleRuntimeSettings(runtimeSettings, sameEnv ? requestedEnvironment.id : null)
       } catch (error) {
         if (
           visibilityDefaults ||

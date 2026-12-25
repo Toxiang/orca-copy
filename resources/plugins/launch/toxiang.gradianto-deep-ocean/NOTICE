@@ -1,0 +1,46 @@
+Gradianto Deep Ocean for Orca
+=============================
+
+This repository is an unofficial port of the Gradianto Deep Ocean (New UI)
+color theme to Orca.
+
+Original theme and color schemes: Gradianto 5.5 by thvardhan
+(IntelliJ plugin id: com.thvardhan.gradianto).
+  Author: thvardhan
+  JetBrains Marketplace: https://plugins.jetbrains.com/plugin/11461-gradianto
+
+Source of the color values:
+  - Gradianto-5.5.jar (Gradianto_deep_ocean_new.theme.json and
+    Gradianto_deep_ocean_new.xml) from the local IntelliJ IDEA installation.
+  - IntelliJ IDEA 2024.1's built-in Darcula color scheme for attributes that
+    the Gradianto scheme inherits rather than overrides.
+  - The local saved scheme export
+    (IntelliJIdea2024.1/colors/_@user_Gradianto Deep Ocean New.icls) for the
+    Git file-status colors, kept because the inherited Darcula deleted/renamed
+    colors fall below Orca's 3:1 floor on the Gradianto sidebar.
+
+The plugin icon in assets/icon.png is original artwork drawn for this port.
+
+File and folder icons under icons/atom-material/ are derived from
+Atom Material Icons 97.0.0 by Elior "Mallowigi" Boukhobza
+(https://github.com/mallowigi/a-file-icon-idea), licensed under the MIT
+License. The full license text is in licenses/Atom-Material-Icons-MIT.txt.
+Only a bounded subset (512 mappings, 314 SVGs) is included to fit Orca's
+icon theme limits; the SVGs are copied from the installed plugin JAR and
+quoted url(#id) references are normalized for Orca's SVG sanitizer.
+
+CodeGlance Pro (by Nasller) was consulted for its minimap feature list and
+settings vocabulary. No CodeGlance Pro code, icons or other assets are
+bundled; Orca's own built-in editor minimap provides the corresponding
+functionality and is styled by this theme's editor colors.
+
+The bundled JetBrains Mono font files under fonts/ are version 2.304 of
+JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
+(https://github.com/JetBrains/JetBrainsMono), licensed under the SIL Open
+Font License, Version 1.1. The full license text is in
+licenses/JetBrainsMono-OFL.txt. The TTF faces were converted to WOFF2.
+
+This project is not affiliated with, sponsored by, or endorsed by thvardhan,
+JetBrains, Elior "Mallowigi" Boukhobza, Nasller, or Orca/Stably. IntelliJ IDEA,
+Gradianto, Atom Material Icons and CodeGlance Pro are the property of their
+respective owners.

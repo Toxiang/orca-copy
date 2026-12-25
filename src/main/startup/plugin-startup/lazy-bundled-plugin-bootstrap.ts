@@ -3,6 +3,8 @@ import { pluginHostVersion } from '../../../shared/plugins/installation/plugin-h
 import type { DesktopCore } from '../../core-desktop/desktop-core'
 import type { Store } from '../../persistence/loading-store/store'
 import { approveBundledPluginsFromStore } from '../../plugins/bootstrap/plugin-bundled-approval'
+import { getUserPluginsDir } from '../../plugins/discovery/plugin-discovery'
+import { reconcileRetiredThemePluginFacts } from '../../plugins/installation/plugin-removal-settings'
 import { PluginBundledBootstrapCoordinator } from '../../plugins/bootstrap/plugin-bundled-bootstrap-coordinator'
 import type { clearRemovedPluginSettings } from '../../plugins/installation/plugin-removal-settings'
 import type { clearPluginFrameStorage } from '../../plugins/panels/guest-isolation/plugin-frame-guest-sessions'
@@ -55,7 +57,7 @@ export function createLazyBundledPluginBootstrapRequester(
       beforeRetire: async (pluginKey) => {
         const helpers = await loadRetirementHelpers()
         await helpers.markPendingPluginFrameClear(app.getPath('userData'), pluginKey)
-        helpers.clearRemovedPluginSettings(store, pluginKey)
+        helpers.clearRemovedPluginSettings(store, pluginKey, { retiredBundledTheme: true })
       },
       afterRetire: async (pluginKey) => {
         const helpers = retirementHelpers ?? (await loadRetirementHelpers())
@@ -70,8 +72,9 @@ export function createLazyBundledPluginBootstrapRequester(
     if (!isPluginSystemEffectivelyEnabled(store.getSettings())) {
       return
     }
-    void getCoordinator()
-      .request()
+    void reconcileRetiredThemePluginFacts(store, getUserPluginsDir(app.getPath('userData')))
+      .catch((error) => console.warn('[plugins] failed to reconcile retired theme facts:', error))
+      .then(() => getCoordinator().request())
       .then((result) => {
         for (const failure of result?.errors ?? []) {
           console.warn(`[plugins] failed to publish bundled ${failure.pluginKey}:`, failure.error)

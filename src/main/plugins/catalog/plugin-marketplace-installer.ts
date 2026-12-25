@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { PluginImageCache } from '../media/plugin-image-cache'
 import { pluginCatalogReleaseCompatibilityError } from '../../../shared/plugins/manifest/plugin-manifest-compatibility'
-import { isQualifiedPluginKey } from '../../../shared/plugins/manifest/plugin-manifest'
 import { getUserPluginsDir } from '../discovery/plugin-discovery'
 import type { PluginInstallResult } from '../installation/plugin-install'
+import { marketplaceRollbackVersion } from './plugin-marketplace-rollback'
 import type {
   PluginMarketplaceListing,
   PluginMarketplaceService
@@ -42,6 +42,7 @@ export class PluginMarketplaceInstaller {
   private readonly blockedPluginReason: (pluginKey: string) => string | null
   private readonly imageCache: PluginImageCache | null
   private readonly revokeConsent: (pluginKey: string) => () => Promise<void>
+  private readonly clearRetiredThemeFact: (pluginKey: string) => void
 
   constructor(options: {
     marketplace: PluginMarketplaceService
@@ -51,9 +52,11 @@ export class PluginMarketplaceInstaller {
     imageCache?: PluginImageCache
     /** Drops the stored approval at once; the returned step applies it to running plugins. */
     revokeConsent: (pluginKey: string) => () => Promise<void>
+    clearRetiredThemeFact?: (pluginKey: string) => void
   }) {
     this.imageCache = options.imageCache ?? null
     this.revokeConsent = options.revokeConsent
+    this.clearRetiredThemeFact = options.clearRetiredThemeFact ?? (() => {})
     this.marketplace = options.marketplace
     this.userDataPath = options.userDataPath
     this.hostVersion = options.hostVersion
@@ -226,6 +229,7 @@ export class PluginMarketplaceInstaller {
       await replaced.applyRevokedConsent?.()
     }
     if (result.ok) {
+      this.clearRetiredThemeFact(result.pluginKey)
       void import('../../telemetry/plugin-install-telemetry')
         .then(({ pluginInstallKind, trackPluginInstalled }) => {
           trackPluginInstalled({
@@ -241,7 +245,6 @@ export class PluginMarketplaceInstaller {
     return result.ok && replaced.repositoryMoved ? { ...result, repositoryMoved: true } : result
   }
 
-  /** Why: one read lets a pass over every plugin skip a full lockfile recovery per plugin. */
   async readInstallLockfile(): Promise<PluginLockfile> {
     const { readPluginLockfile } = await import('../installation/plugin-install')
     return readPluginLockfile(getUserPluginsDir(this.userDataPath))
@@ -274,7 +277,6 @@ export class PluginMarketplaceInstaller {
     return this.preview(source.id, pluginKey)
   }
 
-  /** The own-catalog listing an installed plugin would update from, read from caches only. */
   async findInstalledUpdateListing(
     pluginKey: string,
     lock?: PluginLockfile
@@ -288,13 +290,8 @@ export class PluginMarketplaceInstaller {
     return listing ? { listing, officialCatalog: source?.official === true } : null
   }
 
-  /** What `rollback` would restore, read only when the UI asks. */
   async rollbackVersion(pluginKey: string): Promise<string | null> {
-    if (!isQualifiedPluginKey(pluginKey)) {
-      return null
-    }
-    const { readPluginRollbackVersion } = await import('../installation/plugin-rollback-candidate')
-    return readPluginRollbackVersion(join(getUserPluginsDir(this.userDataPath), pluginKey))
+    return marketplaceRollbackVersion(this.userDataPath, pluginKey)
   }
 
   async rollback(pluginKey: string): Promise<PluginInstallResult> {

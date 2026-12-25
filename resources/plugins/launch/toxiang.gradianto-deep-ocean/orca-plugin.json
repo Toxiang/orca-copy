@@ -1,0 +1,88 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "gradianto-deep-ocean",
+  "name": "IDEA-Theme",
+  "version": "1.0.1",
+  "execution": "data",
+  "description": "IDEA-Theme：将 IntelliJ IDEA 的 Gradianto Deep Ocean 主题（New UI）移植到 Orca，包含深海蓝应用配色、Gradianto 编辑器语法高亮、终端调色板、Atom Material 文件图标、JetBrains Mono 字体和内置 Minimap 适配。纯数据插件，无需审批。",
+  "author": {
+    "name": "Toxiang",
+    "url": "https://github.com/Toxiang"
+  },
+  "repository": "https://github.com/Toxiang/IDEA-Theme",
+  "license": "MIT AND OFL-1.1",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "IDEA-Theme — Gradianto Deep Ocean for Orca 封面，展示深海蓝主题、代码高亮、Atom Material 图标、JetBrains Mono 与 Minimap"
+  },
+  "screenshots": [
+    {
+      "path": "assets/screenshots/editor.png",
+      "alt": "Orca 编辑器中的 Gradianto Deep Ocean 代码高亮",
+      "caption": "编辑器：Gradianto Deep Ocean 语法高亮",
+      "theme": "dark"
+    },
+    {
+      "path": "assets/screenshots/terminal.png",
+      "alt": "Orca 终端主题设置中选中的 Gradianto Deep Ocean 终端配色预览",
+      "caption": "终端：深海底色与 Gradianto ANSI 调色板",
+      "theme": "dark"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.253"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "gradianto-deep-ocean",
+        "title": "Gradianto Deep Ocean",
+        "path": "themes/gradianto-deep-ocean.json"
+      }
+    ],
+    "terminalThemes": [
+      {
+        "id": "gradianto-deep-ocean",
+        "title": "Gradianto Deep Ocean",
+        "path": "terminal/gradianto-deep-ocean.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "atom-material-icons",
+        "title": "Atom Material Icons",
+        "path": "icons/atom-material.json"
+      }
+    ],
+    "fonts": [
+      {
+        "family": "JetBrains Mono",
+        "faces": [
+          {
+            "path": "fonts/JetBrainsMono-Regular.woff2",
+            "weight": "400",
+            "style": "normal"
+          },
+          {
+            "path": "fonts/JetBrainsMono-Italic.woff2",
+            "weight": "400",
+            "style": "italic"
+          },
+          {
+            "path": "fonts/JetBrainsMono-Bold.woff2",
+            "weight": "700",
+            "style": "normal"
+          },
+          {
+            "path": "fonts/JetBrainsMono-BoldItalic.woff2",
+            "weight": "700",
+            "style": "italic"
+          }
+        ]
+      }
+    ]
+  },
+  "capabilities": []
+}

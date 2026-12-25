@@ -2,14 +2,9 @@
   "version": 1,
   "plugins": [
     {
-      "pluginKey": "stablyai.orca-github-vscode-theme",
-      "path": "stablyai.orca-github-vscode-theme",
-      "contentHash": "7e17af8557dd0163ee0bc74aca3a6eb227f00bdd4b2ca04a68d78d891a24afb3"
-    },
-    {
-      "pluginKey": "stablyai.orca-vscode-default-themes",
-      "path": "stablyai.orca-vscode-default-themes",
-      "contentHash": "ce11b29f4c21bedeaa3613e7ce9c4a6863f800e6945754ad1e36d04e24991139"
+      "pluginKey": "toxiang.gradianto-deep-ocean",
+      "path": "toxiang.gradianto-deep-ocean",
+      "contentHash": "e8cfdb8341ccc85f1408bbdb6dec66a7bb9165a078f832b0a0e4bc72d609751c"
     }
   ]
 }

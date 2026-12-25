@@ -102,9 +102,13 @@ export function normalizeLoadedGlobalSettings(
     pluginAppThemeDark: pluginOwnedSettings.pluginAppThemeDark,
     leftSidebarAppearanceMode: parsed.settings?.leftSidebarAppearanceMode
   }
+  const legacyMatchTerminalSidebar = hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
+  const parsedSettings = parsed.settings ?? {}
+  const legacyAppThemeSelected =
+    typeof parsedSettings.pluginAppTheme === 'string' && parsedSettings.pluginAppTheme.length > 0
   const loadedTaskViewPreset: unknown = parsed.settings?.defaultTaskViewPreset
 
-  return {
+  const settings = {
     ...defaults.settings,
     // Legacy stored booleans cannot distinguish opt-in from the old default; retain explicit true.
     ...normalizeLoadedWorkspaceDirSetting(
@@ -193,10 +197,7 @@ export function normalizeLoadedGlobalSettings(
     ),
     terminalCustomThemes: normalizeTerminalCustomThemes(parsed.settings?.terminalCustomThemes),
     ...pluginOwnedSettings,
-    ...syncLegacyMatchTerminalSidebar(
-      matchTerminalSidebarInputs,
-      hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
-    ),
+    ...syncLegacyMatchTerminalSidebar(matchTerminalSidebarInputs, legacyMatchTerminalSidebar),
     appIcon: normalizeAppIconId(parsed.settings?.appIcon),
     mobilePairingCustomAddress,
     mobilePairingCustomAddresses,
@@ -251,6 +252,15 @@ export function normalizeLoadedGlobalSettings(
     voice: { ...voice, sttModel: replaceRetiredSpeechModelId(voice.sttModel) },
     voiceDictationModeDefaultedToAuto: true
   }
+  if (!legacyMatchTerminalSidebar && legacyAppThemeSelected) {
+    if (!('pluginAppThemeLight' in parsedSettings)) {
+      Reflect.deleteProperty(settings, 'pluginAppThemeLight')
+    }
+    if (!('pluginAppThemeDark' in parsedSettings)) {
+      Reflect.deleteProperty(settings, 'pluginAppThemeDark')
+    }
+  }
+  return settings
 }
 
 function migrateDictationShortcutMode(

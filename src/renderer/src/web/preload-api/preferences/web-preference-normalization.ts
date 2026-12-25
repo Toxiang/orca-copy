@@ -1,8 +1,21 @@
 import { normalizeAgentLaunchChoices } from '../../../../../shared/agent-launch/choices/agent-launch-choices'
 import {
   hasLegacyMatchTerminalSidebar,
+  migrateRetiredBundledThemeSettings,
+  normalizePluginTerminalPalettes,
   syncLegacyMatchTerminalSidebar
 } from '../../../../../shared/plugins/appearance/plugin-theme-settings'
+import {
+  normalizeRetiredThemePlugins,
+  retiredBundledThemePluginKey
+} from '../../../../../shared/plugins/catalog/bundled-plugin-identity'
+export {
+  migrateRetiredWebThemeSettings,
+  pluginThemeChoicesChanged,
+  readRetiredThemeFactsForEnvironment,
+  rememberRetiredThemeFactsForEnvironment,
+  withHostRetiredBundledThemes
+} from './web-theme-retirement'
 import { isAgentChatPermissionMode } from '../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import { normalizeNativeChatAppearanceSettings } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import {
@@ -34,9 +47,21 @@ import { normalizeNewTabMenuLayout } from '../../../../../shared/new-tab-menu/ne
 
 /** A browser-saved settings blob with each load-time migration applied. */
 export function migrateStoredWebSettings(
-  stored: Partial<GlobalSettings> & RetiredWebSettings
+  stored: Partial<GlobalSettings> & RetiredWebSettings,
+  retiredPluginKeys: unknown = []
 ): Partial<GlobalSettings> {
   const current = stripRetiredWebChatSettings(stored)
+  Reflect.deleteProperty(current, 'retiredBundledThemePlugins')
+  const retired = normalizeRetiredThemePlugins(retiredPluginKeys)
+  const retiredKeys = new Set(retired)
+  const palettes =
+    'terminalPluginPalettes' in stored
+      ? normalizePluginTerminalPalettes(stored.terminalPluginPalettes).filter((palette) => {
+          const pluginKey = retiredBundledThemePluginKey(palette.id)
+          return pluginKey === null || !retiredKeys.has(pluginKey)
+        })
+      : undefined
+  const migrated = migrateRetiredBundledThemeSettings(stored, retired)
   return {
     ...current,
     ...carryChatUiChoices(stored),
@@ -47,7 +72,9 @@ export function migrateStoredWebSettings(
     terminalCustomThemes: normalizeTerminalCustomThemes(stored.terminalCustomThemes),
     ...splitLegacyTerminalColorOverrides(stored),
     ...migratePortugueseUiLanguageOnLoad(stored),
-    ...(hasLegacyMatchTerminalSidebar(stored) ? syncLegacyMatchTerminalSidebar(stored, true) : {})
+    ...(hasLegacyMatchTerminalSidebar(stored) ? syncLegacyMatchTerminalSidebar(stored, true) : {}),
+    ...(palettes !== undefined ? { terminalPluginPalettes: palettes } : {}),
+    ...migrated
   }
 }
 
@@ -211,6 +238,7 @@ export function mergeSettings(
         ? updates.experimentalActivityCenter === true
         : base.experimentalActivityCenter === true)
   }
+  Reflect.deleteProperty(merged, 'retiredBundledThemePlugins')
   return {
     ...merged,
     ...normalizeAutoRenameBranchFromWorkDefaultOn(merged, {

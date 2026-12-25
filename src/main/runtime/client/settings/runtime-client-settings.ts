@@ -45,7 +45,7 @@ import { projectSourceControlLaunchRecipes } from './runtime-client-source-contr
 import * as hookReconcile from './runtime-client-settings-hook-reconcile'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
 import { trackAutomaticAccountSwitchingSettingUpdate } from '../../../telemetry/automatic-account-switch-limit-telemetry'
-
+import { normalizeRetiredThemePlugins } from '../../../../shared/plugins/catalog/bundled-plugin-identity'
 /** Which Orca cloud services this host registered; hosts that predate them register none. */
 export type RuntimeSharingServicePresence = {
   artifacts(): boolean
@@ -127,6 +127,7 @@ export class RuntimeClientSettingsController {
       floatingTerminalNewTabMenuLayout: normalizeNewTabMenuLayout(
         settings.floatingTerminalNewTabMenuLayout
       ),
+      retiredBundledThemePlugins: normalizeRetiredThemePlugins(settings.retiredBundledThemePlugins),
       ...(this.sharingServices?.artifacts() === false
         ? {}
         : {
@@ -157,7 +158,6 @@ export class RuntimeClientSettingsController {
       ) as RuntimeHostDisplayLabelOverrides
     }
   }
-
   async update(updates: RuntimeClientSettingsUpdate) {
     if (!this.store?.getSettings || !this.store.updateSettings) {
       throw new Error('runtime_unavailable')
