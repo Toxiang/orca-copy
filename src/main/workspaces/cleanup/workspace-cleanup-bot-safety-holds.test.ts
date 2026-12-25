@@ -11,6 +11,7 @@ import type { Project } from '../../../shared/project/project-types'
 import type { Repo } from '../../../shared/repository/repo-types'
 import type { RuntimeWorktreePsSummary } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
+import { composeWorktreeId } from '../../../shared/worktree/id'
 import {
   folderWorkspaceKey,
   worktreeWorkspaceKey
@@ -23,6 +24,7 @@ import {
 import { BotItemsStore } from '../../bots/bot-items-store'
 import { OrchestrationDb } from '../../runtime/orchestration/db/orchestration-db'
 import { partialRuntimeStore } from '../../runtime/construction/test-context/runtime-store-partial-fixture'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import {
@@ -46,6 +48,7 @@ import { collectWorkspaceCleanupWorkspaces } from './workspace-cleanup-run-evide
 import { decideWorkspaceCleanups } from './workspace-cleanup-removal-step'
 
 const NOW = 1_800_000_000_000
+installRealWorkerThreadChildProcesses()
 const OLD_ACTIVITY = NOW - WORKSPACE_CLEANUP_RULE_GRACE_MS - 60_000
 const tempDirs: string[] = []
 const openDbs: { dispose?: () => void; close?: () => void }[] = []
@@ -99,6 +102,7 @@ function createFeatureWorktree(branch: string): {
   git(worktreePath, ['add', 'feature.txt'])
   git(worktreePath, ['commit', '-m', 'bot change'])
   const headOid = git(worktreePath, ['rev-parse', 'HEAD'])
+  const gitWorktreePath = git(worktreePath, ['rev-parse', '--show-toplevel'])
   const repo: Repo = {
     id: 'repo-1',
     path: repoPath,
@@ -106,7 +110,7 @@ function createFeatureWorktree(branch: string): {
     badgeColor: '#000',
     addedAt: 0
   }
-  return { repo, worktreePath, worktreeId: `${repo.id}::${worktreePath}`, headOid }
+  return { repo, worktreePath, worktreeId: composeWorktreeId(repo.id, gitWorktreePath), headOid }
 }
 
 function makePR(overrides: Partial<PRInfo> = {}): PRInfo {

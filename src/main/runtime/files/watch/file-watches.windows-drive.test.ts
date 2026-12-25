@@ -45,12 +45,14 @@ const unreadStore = {} as RuntimeStore
 
 describe('RuntimeFileWatches on a WSL host', () => {
   let sandbox: string
+  let wslSandbox: string
   let restore: () => void
   beforeEach(async () => {
     sandbox = await realpath(await mkdtemp(join(tmpdir(), 'orca-drvfs-watch-')))
+    wslSandbox = sandbox.replaceAll('\\', '/')
     await mkdir(join(sandbox, 'mnt-c', 'app'), { recursive: true })
     await mkdir(join(sandbox, 'home', 'app'), { recursive: true })
-    restore = simulateWslHostDrive(join(sandbox, 'mnt-c'))
+    restore = simulateWslHostDrive(`${wslSandbox}/mnt-c`)
     vi.mocked(watchFileExplorerInWatcherProcess).mockClear()
   })
   afterEach(async () => {
@@ -71,13 +73,13 @@ describe('RuntimeFileWatches on a WSL host', () => {
   }
 
   it('skips the native subscription on a Windows-drive root', async () => {
-    const release = await watch(join(sandbox, 'mnt-c', 'app'))
+    const release = await watch(`${wslSandbox}/mnt-c/app`)
     expect(watchFileExplorerInWatcherProcess).not.toHaveBeenCalled()
     await release()
   })
 
   it('subscribes natively on a distro folder', async () => {
-    const release = await watch(join(sandbox, 'home', 'app'))
+    const release = await watch(`${wslSandbox}/home/app`)
     expect(watchFileExplorerInWatcherProcess).toHaveBeenCalledTimes(1)
     await release()
   })
