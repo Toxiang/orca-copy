@@ -116,7 +116,8 @@ export function installDiffMinimapPreview(diff: editor.IStandaloneDiffEditor): v
   }
 
   const track = (event: PointerEvent): void => {
-    const minimap = (event.target as HTMLElement | null)?.closest<HTMLElement>('.minimap')
+    const target = event.target
+    const minimap = target instanceof Element ? target.closest<HTMLElement>('.minimap') : null
     if (event.pointerType !== 'mouse' || event.buttons !== 0) {
       hide()
       return

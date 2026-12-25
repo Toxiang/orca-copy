@@ -26,6 +26,7 @@ export function useMonacoTagDepthDecorations(
   enabled: boolean,
   path: string
 ): void {
+  // oxlint-disable-next-line react-doctor/effect-needs-cleanup -- Cleanup clears the debounce timer, frame, worker and decorations.
   useEffect(() => {
     if (!instance || !enabled) {
       return
