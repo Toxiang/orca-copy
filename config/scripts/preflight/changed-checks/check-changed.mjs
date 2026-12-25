@@ -24,7 +24,7 @@ import { resolvePnpmCliInvocation } from '../../tool-invocation/pnpm-cli-invocat
 const OUTPUT_TAIL_LINES = 200
 const HEARTBEAT_MS = 60_000
 const DEFAULT_STEP_TIMEOUT_MINUTES = 30
-// Windows caps a command line near 32K characters; chunk file arguments under this budget.
+// Windows caps a command line near 32K characters; past this, lint the whole tree instead.
 const MAX_PATH_ARGUMENT_CHARS = 24_000
 // Leave room under cmd.exe's 8,191-character limit for the executable, flags, and report path.
 const MAX_MOBILE_SHELL_PATH_CHARS = 6_000
@@ -328,14 +328,14 @@ export function buildTasks(root, plan, { files, mergeBase, maxWorkers, bun, tran
     if (existing.length > 0) {
       tasks.push({
         name: 'format',
-        steps: chunkForCommandLine(existing).map((chunk) =>
+        steps: [
           step(oxfmt.command, [
             ...oxfmt.prefixArgs,
             '--check',
             '--no-error-on-unmatched-pattern',
-            ...chunk
+            ...(fitsCommandLine(existing) ? existing : ['.'])
           ])
-        )
+        ]
       })
     }
     const lintable = existing.filter((file) => LINTABLE.test(file))
