@@ -27,6 +27,7 @@ import {
 import type * as AsarFs from '../../../filesystem/asar-transparent-fs'
 import type * as HostTreeRemoval from '../../../filesystem/host-tree-removal'
 import type * as WorktreeRemoval from '../../../git/worktrees/removal/worktree-removal'
+import type * as WindowsWorktreeRemoval from '../../../git/worktrees/removal/windows-worktree-removal'
 import type * as WorktreeRemovalTable from '../../../workspaces/removal/worktree-removal-table'
 import {
   closeWorktreeRemovalRecords,
@@ -43,10 +44,16 @@ import {
 } from '../../../workspaces/removal/worktree-trash'
 import { interruptedLocalWorktreeRemovalJob } from './runtime-interrupted-local-worktree-removal'
 import { finishRuntimeLocalWorktreeRemoval } from './runtime-local-worktree-removal-finish'
+import {
+  git,
+  initRepo,
+  replaceWithOtherRepoCheckout
+} from './runtime-local-worktree-removal-identity.test-fixture'
 
 const execFileAsync = promisify(execFile)
 installRealWorkerThreadChildProcesses()
 
+const nativeRemovalControl = vi.hoisted(() => ({ gitPathOnly: false }))
 let onTrashRecorded: ((trashPath: string) => Promise<void>) | undefined
 let onRenameHook:
   | ((from: string, to: string, realRename: typeof AsarFs.rename) => Promise<void>)
@@ -59,6 +66,15 @@ vi.mock('../../../git/worktrees/removal/worktree-removal', async (importOriginal
     ...actual,
     removeWorktree: (...args: Parameters<typeof actual.removeWorktree>) =>
       removeWorktreeFailure ? Promise.reject(removeWorktreeFailure) : actual.removeWorktree(...args)
+  }
+})
+// Native Windows deletion has its own marker contract tests; only the two trash scenarios opt out.
+vi.mock('../../../git/worktrees/removal/windows-worktree-removal', async (importOriginal) => {
+  const actual = await importOriginal<typeof WindowsWorktreeRemoval>()
+  return {
+    ...actual,
+    usesNativeWindowsRemoval: (...args: Parameters<typeof actual.usesNativeWindowsRemoval>) =>
+      nativeRemovalControl.gitPathOnly ? false : actual.usesNativeWindowsRemoval(...args)
   }
 })
 vi.mock('../../../workspaces/removal/worktree-removal-table', async (importOriginal) => {
@@ -96,22 +112,8 @@ vi.mock('../../../filesystem/host-tree-removal', async (importOriginal) => {
 
 let scratchDir = ''
 
-async function git(args: string[], cwd: string): Promise<void> {
-  await execFileAsync('git', args, { cwd })
-}
-
-async function initRepo(path: string): Promise<void> {
-  await mkdir(path, { recursive: true })
-  await git(['init', '-q'], path)
-  await git(['config', 'user.email', 'removal@example.invalid'], path)
-  await git(['config', 'user.name', 'Worktree Removal'], path)
-  await git(['config', 'maintenance.auto', 'false'], path)
-  await writeFile(join(path, 'seed.txt'), 'seed\n')
-  await git(['add', '-A'], path)
-  await git(['commit', '-qm', 'seed'], path)
-}
-
 beforeEach(async () => {
+  nativeRemovalControl.gitPathOnly = false
   scratchDir = await realpath(await mkdtemp(join(tmpdir(), 'orca-removal-identity-')))
 })
 
@@ -119,27 +121,8 @@ afterEach(async () => {
   await removeTree(scratchDir)
 })
 
-async function replaceWithOtherRepoCheckout(): Promise<{
-  repoPath: string
-  worktreePath: string
-  record: { worktreePath: string; gitdir: string | undefined }
-}> {
-  const repoPath = join(scratchDir, 'repo')
-  const otherRepoPath = join(scratchDir, 'other')
-  const worktreePath = join(scratchDir, 'checkout')
-  await initRepo(repoPath)
-  await initRepo(otherRepoPath)
-  await git(['worktree', 'add', '-q', worktreePath, '-b', 'feature'], repoPath)
-  const record = { worktreePath, gitdir: await readCheckoutMarkerIdentity(worktreePath) }
-  // The accepted registration is gone and another repo's checkout now sits at the path.
-  await git(['worktree', 'remove', '--force', worktreePath], repoPath)
-  await git(['worktree', 'add', '-q', worktreePath, '-b', 'other'], otherRepoPath)
-  await writeFile(join(worktreePath, 'work.txt'), 'unsaved\n')
-  return { repoPath, worktreePath, record }
-}
-
 it('keeps another repo checkout recreated at the path instead of recovering into it', async () => {
-  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout()
+  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout(scratchDir)
   const accepted: GitWorktreeInfo = {
     path: worktreePath,
     branch: 'refs/heads/feature',
@@ -174,7 +157,7 @@ it('keeps another repo checkout recreated at the path instead of recovering into
 })
 
 it('rechecks identity right before recovery deletes a leftover', async () => {
-  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout()
+  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout(scratchDir)
 
   await expect(
     recoverPartialLocalWorktreeRemoval({
@@ -223,7 +206,7 @@ it('refuses a checkout restored during watcher teardown even without a pre-recor
 })
 
 it('refuses a foreign checkout even when expectedMarker matched a pre-existing foreign .git', async () => {
-  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout()
+  const { repoPath, worktreePath, record } = await replaceWithOtherRepoCheckout(scratchDir)
 
   await expect(
     recoverPartialLocalWorktreeRemoval({
@@ -739,6 +722,7 @@ it('does not purge metadata or emit removed when a live checkout occupies the or
 })
 
 it('does not purge metadata or emit removed when a replacement checkout is registered after trash rename', async () => {
+  nativeRemovalControl.gitPathOnly = true
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)
@@ -808,6 +792,7 @@ it('does not purge metadata or emit removed when a replacement checkout is regis
 })
 
 it('omits preservedBranch while keeping the branch in Git when a replacement checkout appears during recovery', async () => {
+  nativeRemovalControl.gitPathOnly = true
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)
