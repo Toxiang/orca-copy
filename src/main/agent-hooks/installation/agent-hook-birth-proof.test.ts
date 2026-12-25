@@ -179,7 +179,7 @@ function holdProof(store: Store) {
 const localFootprint =
   (homeDir: string, env: NodeJS.ProcessEnv = { HOME: homeDir }) =>
   ({ timeoutMs }: LocalAgentHookFootprintOptions) =>
-    readLocalAgentHookFootprint({ homeDir, env, platform: 'linux', timeoutMs })
+    readLocalAgentHookFootprint({ homeDir, env, platform: process.platform, timeoutMs })
 
 function prove({ saved, readFootprint, ...options }: ProveInput) {
   const store = createAsyncTestStore(makeTempDir('orca-birth-prove-'), saved ? '{}' : undefined)

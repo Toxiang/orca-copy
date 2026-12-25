@@ -32,7 +32,11 @@ import { RuntimeNestedRepoImport } from './runtime-nested-repo-import'
 import { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
 import { RuntimeProjectGroupController } from './runtime-project-group-controller'
 import { RuntimeRepositorySettingsController } from './runtime-repository-settings-controller'
-import { simulateWslHostDrive } from '../terminal/launch/wsl-host-drive-test-harness'
+import {
+  drvfsMountInfoLine,
+  simulateWslHostDrive,
+  wslHostDriveMountInfo
+} from '../terminal/launch/wsl-host-drive-test-harness'
 
 function fakeStore(initial: Repo[] = []) {
   const repos = [...initial]
@@ -69,6 +73,7 @@ describe('WSL host Windows-drive guard exemption', () => {
   beforeEach(async () => {
     drive.root = await realpath(await mkdtemp(join(tmpdir(), 'orca-mnt-c-')))
     restore = simulateWslHostDrive(drive.root)
+    wslHostDriveMountInfo.text += drvfsMountInfoLine('/mnt/c')
     store = fakeStore()
   })
   afterEach(async () => {
@@ -131,7 +136,8 @@ describe('WSL host Windows-drive guard exemption', () => {
       getStore: () => store.asStore(),
       ...noopDeps
     })
-    await expect(clones.clone('https://example.com/a/b.git', drive.root)).rejects.toBeInstanceOf(
+    // Clone validates POSIX absoluteness before the guard; feed the path WSL sees.
+    await expect(clones.clone('https://example.com/a/b.git', '/mnt/c')).rejects.toBeInstanceOf(
       WslHostWindowsDriveRefusalError
     )
 

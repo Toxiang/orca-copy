@@ -28,6 +28,7 @@ import type { RuntimeStore } from '../construction/runtime-store-contract'
 import type { Repo } from '../../../shared/repository/repo-types'
 import { RuntimeRepositoryCloneController } from './runtime-repository-clone-controller'
 import { RepositoryCloneCancelled, RepositoryCloneOperations } from './repository-clone-operations'
+import { normalizeRuntimePathSeparators } from '../../../shared/file-access/cross-platform-path'
 
 vi.mock(import('node:fs/promises'), async (importOriginal) => {
   const fs = await importOriginal()
@@ -122,7 +123,7 @@ it('stops the owning device’s stalled Git clone before releasing its destinati
     const source = join(parent, 'source.git')
     await gitExecFileAsync(['init', '--bare', source], { cwd: parent, hostGit: true })
     const repo = await controller.cloneForDevice('phone-a', 'retry-a', source, parent, 'incoming')
-    expect(repo.path).toBe(target)
+    expect(repo.path).toBe(normalizeRuntimePathSeparators(target))
     expect(repos.map((registered) => registered.id)).toEqual([repo.id])
     await expect(controller.cancelForDevice('phone-a', 'retry-a')).resolves.toBe(false)
   } finally {
@@ -400,7 +401,7 @@ it('preserves independent files placed at destination during active clone cancel
     const source = join(parent, 'source.git')
     await realGitExecFileAsync(['init', '--bare', source], { cwd: parent, hostGit: true })
     const retried = await controller.cloneForDevice('phone', 'op-retry', source, parent, 'incoming')
-    expect(retried.path).toBe(target)
+    expect(retried.path).toBe(normalizeRuntimePathSeparators(target))
     expect(repos.map((r) => r.id)).toEqual([retried.id])
     // Once a clone has finished, cancel reports 'finished' so a phone in `lost` can exit cleanly.
     await expect(controller.cancelForDeviceWithOutcome('phone', 'op-retry')).resolves.toBe(
