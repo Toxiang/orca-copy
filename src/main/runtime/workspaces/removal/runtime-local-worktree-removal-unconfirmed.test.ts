@@ -12,6 +12,7 @@ import { keptCheckoutCertainty } from '../../../../shared/worktree/create-types'
 import type { GitWorktreeInfo } from '../../../../shared/worktree/types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type * as GitExecFile from '../../../git/command-runner/git-exec-file'
+import type * as WindowsWorktreeRemoval from '../../../git/worktrees/removal/windows-worktree-removal'
 import { readCheckoutMarkerIdentity } from '../../../workspaces/removal/worktree-removal-gitdir-identity'
 import {
   assertCheckoutNotReplaced,
@@ -41,6 +42,7 @@ installRealWorkerThreadChildProcesses()
 
 /** The certified post-trash listing (`worktree list -z`) only; every other Git call is real. */
 let certifiedListing: (() => Promise<{ stdout: Buffer }>) | undefined
+const nativeRemovalControl = vi.hoisted(() => ({ gitPathOnly: false }))
 vi.mock('../../../git/command-runner/git-exec-file', async (importOriginal) => {
   const actual = await importOriginal<typeof GitExecFile>()
   return {
@@ -49,6 +51,15 @@ vi.mock('../../../git/command-runner/git-exec-file', async (importOriginal) => {
       certifiedListing && args[0].includes('-z')
         ? certifiedListing()
         : actual.gitExecFileAsyncBuffer(...args)
+  }
+})
+// Native Windows deletion has its own marker contract tests; only the Git orphan-trash case opts out.
+vi.mock('../../../git/worktrees/removal/windows-worktree-removal', async (importOriginal) => {
+  const actual = await importOriginal<typeof WindowsWorktreeRemoval>()
+  return {
+    ...actual,
+    usesNativeWindowsRemoval: (...args: Parameters<typeof actual.usesNativeWindowsRemoval>) =>
+      nativeRemovalControl.gitPathOnly ? false : actual.usesNativeWindowsRemoval(...args)
   }
 })
 
@@ -88,6 +99,7 @@ function failingListing(): Promise<{ stdout: Buffer }> {
 }
 
 beforeEach(async () => {
+  nativeRemovalControl.gitPathOnly = false
   scratchDir = await realpath(await mkdtemp(join(tmpdir(), 'orca-removal-unconfirmed-')))
 })
 
@@ -184,6 +196,7 @@ it('keeps a checkout committed while an interrupted removal waits for watchers',
 })
 
 it('keeps records unconfirmed when Git cannot be read after a runtime orphan cleanup trashes the checkout', async () => {
+  nativeRemovalControl.gitPathOnly = true
   const repoPath = join(scratchDir, 'repo')
   const worktreePath = join(scratchDir, 'checkout')
   await initRepo(repoPath)

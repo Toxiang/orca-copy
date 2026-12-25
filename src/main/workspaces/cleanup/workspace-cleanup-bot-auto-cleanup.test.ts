@@ -6,10 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../shared/bot-types'
 import type { PRInfo } from '../../../shared/github/pull-requests/pull-request-types'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { getDefaultPersistedState } from '../../../shared/orca-profiles/constants'
 import type { RuntimeWorktreePsSummary } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
-import { composeWorktreeHostIdentity } from '../../../shared/worktree/host-qualified-identity'
-import { canonicalWorktreeIdentity } from '../../../shared/worktree/identity'
+import { composeWorktreeId } from '../../../shared/worktree/id'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import {
   folderWorkspaceKey,
@@ -30,6 +28,7 @@ import { BotItemsStore } from '../../bots/bot-items-store'
 import { BotItemsHost, type BotItemsHostDeps } from '../../bots/bot-items-runtime'
 import type { BotItemsRemote } from '../../bots/bot-items-ops'
 import { partialRuntimeStore } from '../../runtime/construction/test-context/runtime-store-partial-fixture'
+import { installRealWorkerThreadChildProcesses } from '../../worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 import type { RuntimeStore } from '../../runtime/construction/runtime-store-contract'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { WorkspaceLifecycleQueue } from '../../runtime/workspaces/lifecycle/workspace-lifecycle-queue'
@@ -41,8 +40,10 @@ import { WorkspaceCleanupRunner } from './workspace-cleanup-runner'
 import { readWorkspaceCleanupRunHistory } from './workspace-cleanup-run-history'
 import { peekWorktreeMetaForHost } from '../../persistence/loading-store/worktree-metadata/worktree-identity-metadata'
 import { deleteBranchAfterWorktreeRemoval } from '../../git/worktrees/removal/worktree-branch-removal'
+import { metadataWithRemoteLegacyOwner } from './workspace-cleanup-bot-metadata.test-fixture'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+installRealWorkerThreadChildProcesses()
 
 const NOW = 1_800_000_000_000
 const OLD_ACTIVITY = NOW - WORKSPACE_CLEANUP_RULE_GRACE_MS - 60_000
@@ -99,6 +100,7 @@ function createRealGitRepoAndWorktree(options?: {
   git(repoPath, ['remote', 'add', 'origin', remotePath])
   git(repoPath, ['push', '-u', 'origin', 'main'])
   git(repoPath, ['worktree', 'add', '-b', branch, worktreePath, 'main'])
+  const gitWorktreePath = git(worktreePath, ['rev-parse', '--show-toplevel'])
   if (options?.commitFeature) {
     writeFileSync(join(worktreePath, 'feature.txt'), 'bot change\n')
     git(worktreePath, ['add', 'feature.txt'])
@@ -114,7 +116,7 @@ function createRealGitRepoAndWorktree(options?: {
     badgeColor: '#000',
     addedAt: 0
   }
-  return { repo, worktreePath, worktreeId: `${repo.id}::${worktreePath}` }
+  return { repo, worktreePath, worktreeId: composeWorktreeId(repo.id, gitWorktreePath) }
 }
 
 function makeSummary(args: {
@@ -183,53 +185,6 @@ function seedSettledBotWorker(db: OrchestrationDb, dispatchId: string, worktreeI
        ) VALUES (?, ?, ?, ?, ?, 'released', 'released', ?)`
     )
     .run(`res-${dispatchId}`, dispatchId, dispatchId, worktreeId, `worker:${dispatchId}`, createdAt)
-}
-
-function metadataWithRemoteLegacyOwner(repo: Repo, worktreeId: string) {
-  const state = getDefaultPersistedState(repo.path)
-  const remote: WorktreeMeta = {
-    hostId: 'ssh:other-host',
-    instanceId: 'remote-instance',
-    displayName: 'Remote worktree',
-    comment: '',
-    linkedIssue: null,
-    linkedPR: null,
-    linkedLinearIssue: null,
-    isArchived: false,
-    isUnread: false,
-    isPinned: false,
-    sortOrder: 0,
-    lastActivityAt: OLD_ACTIVITY
-  }
-  const local: WorktreeMeta = {
-    ...remote,
-    hostId: LOCAL_EXECUTION_HOST_ID,
-    instanceId: 'local-instance',
-    displayName: 'Local automation worktree',
-    automationProvenance: {
-      kind: 'created-by-automation',
-      automationId: 'local-automation',
-      automationRunId: 'local-run',
-      automationNameSnapshot: 'Local automation',
-      automationRunTitleSnapshot: 'Local per-run worktree',
-      executionTargetType: 'local',
-      executionTargetId: LOCAL_EXECUTION_HOST_ID,
-      projectId: repo.id,
-      repoId: repo.id,
-      createdAt: OLD_ACTIVITY
-    }
-  }
-  const localKey = canonicalWorktreeIdentity({
-    worktreeId,
-    executionHostId: LOCAL_EXECUTION_HOST_ID,
-    instanceId: local.instanceId!
-  })
-  state.worktreeMeta[worktreeId] = remote
-  state.worktreeMetaByIdentity = { [localKey]: local }
-  state.worktreeIdentityAliases = {
-    [composeWorktreeHostIdentity(LOCAL_EXECUTION_HOST_ID, worktreeId)]: [localKey]
-  }
-  return state
 }
 
 afterEach(() => {
@@ -424,22 +379,10 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
     ).toEqual({ action: 'keep', cause: 'no-rule-matched' })
   })
 
-  it('removes 8-day settled unmerged and ignored-only bot worktrees while keeping branches, detached commits, edits, and late recheck mutations', async () => {
-    const settled = createRealGitRepoAndWorktree({ branch: 'bot/settled', commitFeature: true })
-    const settledHead = git(settled.worktreePath, ['rev-parse', 'HEAD'])
-    const detached = createRealGitRepoAndWorktree({ branch: 'bot/detached', commitFeature: true })
-    git(detached.worktreePath, ['checkout', '--detach', 'HEAD'])
-    git(detached.repo.path, ['branch', '-D', 'bot/detached'])
-    const tracked = createRealGitRepoAndWorktree({ branch: 'bot/tracked', commitFeature: true })
-    writeFileSync(join(tracked.worktreePath, 'feature.txt'), 'unsaved edit\n')
-    const untracked = createRealGitRepoAndWorktree({ branch: 'bot/untracked', commitFeature: true })
-    writeFileSync(join(untracked.worktreePath, 'draft.txt'), 'untracked\n')
-    const ignoredOnly = createRealGitRepoAndWorktree({ branch: 'bot/ignored' })
-    writeFileSync(join(ignoredOnly.repo.path, '.gitignore'), '.env\n')
-    git(ignoredOnly.repo.path, ['add', '.gitignore'])
-    git(ignoredOnly.repo.path, ['commit', '-m', 'ignore env'])
-    git(ignoredOnly.worktreePath, ['merge', '--ff-only', 'main'])
-    writeFileSync(join(ignoredOnly.worktreePath, '.env'), 'LOCAL_ONLY=1\n')
+  const kept = { action: 'keep', cause: 'no-rule-matched' }
+  const deleted = { action: 'delete', reason: 'bot-workspace' }
+
+  function lateBotCleanupHarness() {
     const settledBase = 2_000_000_000_000
     const [now6d, now8d] = [settledBase + 6 * DAY_MS, settledBase + 8 * DAY_MS]
     const db = new OrchestrationDb(':memory:')
@@ -477,12 +420,13 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
           if (forbidRemove) {
             throw new Error('must not remove after mutation')
           }
+          const branchHead = git(wt.worktreePath, ['rev-parse', 'HEAD'])
           git(wt.repo.path, ['worktree', 'remove', wt.worktreePath])
           return branch
             ? deleteBranchAfterWorktreeRemoval(
                 wt.repo.path,
                 branch.replace(/^refs\/heads\//, ''),
-                settledHead,
+                branchHead,
                 {}
               )
             : {}
@@ -509,10 +453,13 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
           { workspace: entry.workspace, ref: entry.workspace.ref, reason: 'bot-workspace' }
         ]
       }).then((rows) => rows[0]!.outcome)
+    return { now6d, now8d, collectOne, evalAt, removeOne }
+  }
 
-    const kept = { action: 'keep', cause: 'no-rule-matched' }
-    const deleted = { action: 'delete', reason: 'bot-workspace' }
-    // Unmerged named-branch bot worktree: kept at 6d, removed at 8d with branch preserved.
+  it('removes 8-day settled unmerged bot worktrees while keeping their branch', async () => {
+    const settled = createRealGitRepoAndWorktree({ branch: 'bot/settled', commitFeature: true })
+    const settledHead = git(settled.worktreePath, ['rev-parse', 'HEAD'])
+    const { now6d, now8d, collectOne, evalAt, removeOne } = lateBotCleanupHarness()
     expect(evalAt(await collectOne(settled, 'refs/heads/bot/settled', now6d), now6d)).toEqual(kept)
     const at8d = await collectOne(settled, 'refs/heads/bot/settled', now8d)
     expect(at8d.workspace.input.blockers).toContain('unpushed-commits')
@@ -526,8 +473,17 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
     expect(git(settled.repo.path, ['rev-parse', '--verify', 'refs/heads/bot/settled'])).toBe(
       settledHead
     )
+  })
 
-    // Detached unpushed, tracked edit, and untracked file stay kept at 8d.
+  it('keeps detached commits, tracked edits, and untracked files at 8 days', async () => {
+    const detached = createRealGitRepoAndWorktree({ branch: 'bot/detached', commitFeature: true })
+    git(detached.worktreePath, ['checkout', '--detach', 'HEAD'])
+    git(detached.repo.path, ['branch', '-D', 'bot/detached'])
+    const tracked = createRealGitRepoAndWorktree({ branch: 'bot/tracked', commitFeature: true })
+    writeFileSync(join(tracked.worktreePath, 'feature.txt'), 'unsaved edit\n')
+    const untracked = createRealGitRepoAndWorktree({ branch: 'bot/untracked', commitFeature: true })
+    writeFileSync(join(untracked.worktreePath, 'draft.txt'), 'untracked\n')
+    const { now8d, collectOne, evalAt } = lateBotCleanupHarness()
     for (const [wt, branch] of [
       [detached, ''],
       [tracked, 'refs/heads/bot/tracked'],
@@ -535,32 +491,40 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
     ] as const) {
       expect(evalAt(await collectOne(wt, branch, now8d), now8d)).toEqual(kept)
     }
+  })
 
-    // Ignored-only bot worktree triggers ignored-files yet is removed under default policy.
+  it('removes ignored-only bot worktrees under the default policy', async () => {
+    const ignoredOnly = createRealGitRepoAndWorktree({ branch: 'bot/ignored' })
+    writeFileSync(join(ignoredOnly.repo.path, '.gitignore'), '.env\n')
+    git(ignoredOnly.repo.path, ['add', '.gitignore'])
+    git(ignoredOnly.repo.path, ['commit', '-m', 'ignore env'])
+    git(ignoredOnly.worktreePath, ['merge', '--ff-only', 'main'])
+    writeFileSync(join(ignoredOnly.worktreePath, '.env'), 'LOCAL_ONLY=1\n')
+    const { now8d, collectOne, removeOne } = lateBotCleanupHarness()
     const ignored = await collectOne(ignoredOnly, 'refs/heads/bot/ignored', now8d)
     expect(ignored.workspace.input.blockers).toContain('ignored-files')
     expect(await removeOne(ignored)).toEqual({ outcome: 'removed', reason: 'bot-workspace' })
     expect(existsSync(ignoredOnly.worktreePath)).toBe(false)
+  })
 
-    // Recheck catches both late edits and late HEAD detachment (even with a stale summary branch).
-    for (const [mutation, mutate] of [
-      ['dirty', (p: string) => writeFileSync(join(p, 'feature.txt'), 'late edit\n')],
-      ['detach', (p: string) => git(p, ['checkout', '--detach', 'HEAD'])]
-    ] as const) {
-      const wt = createRealGitRepoAndWorktree({
-        branch: `bot/recheck-${mutation}`,
-        commitFeature: true
-      })
-      const entry = await collectOne(wt, `refs/heads/bot/recheck-${mutation}`, now8d, true)
-      expect(evalAt(entry, now8d)).toEqual(deleted)
-      mutate(wt.worktreePath)
-      expect(await removeOne(entry)).toEqual({
-        outcome: 'kept',
-        keepCause: 'no-rule-matched',
-        keptOnRecheck: true
-      })
-      expect(existsSync(wt.worktreePath)).toBe(true)
-    }
+  it.each([
+    ['dirty', (p: string) => writeFileSync(join(p, 'feature.txt'), 'late edit\n')],
+    ['detach', (p: string) => git(p, ['checkout', '--detach', 'HEAD'])]
+  ] as const)('rechecks late %s mutation before removal', async (mutation, mutate) => {
+    const wt = createRealGitRepoAndWorktree({
+      branch: `bot/recheck-${mutation}`,
+      commitFeature: true
+    })
+    const { now8d, collectOne, evalAt, removeOne } = lateBotCleanupHarness()
+    const entry = await collectOne(wt, `refs/heads/bot/recheck-${mutation}`, now8d, true)
+    expect(evalAt(entry, now8d)).toEqual(deleted)
+    mutate(wt.worktreePath)
+    expect(await removeOne(entry)).toEqual({
+      outcome: 'kept',
+      keepCause: 'no-rule-matched',
+      keptOnRecheck: true
+    })
+    expect(existsSync(wt.worktreePath)).toBe(true)
   })
 
   it.each([
@@ -600,7 +564,7 @@ describe('dedicated bot worktree qualification and human-only fast path', () => 
       branch: 'refs/heads/bot/task-1'
     })
     const metadata = sameIdRemoteTwin
-      ? { state: metadataWithRemoteLegacyOwner(repo, worktreeId) }
+      ? { state: metadataWithRemoteLegacyOwner(repo, worktreeId, OLD_ACTIVITY) }
       : null
     let duringGitScan: (() => void) | undefined
     const store = partialRuntimeStore({
