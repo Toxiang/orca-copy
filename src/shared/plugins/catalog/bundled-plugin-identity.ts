@@ -21,7 +21,7 @@ export function isBundledThirdPartyPluginKey(pluginKey: string): boolean {
 }
 
 export function isRetiredBundledThemePluginKey(pluginKey: string): boolean {
-  return (RETIRED_BUNDLED_THEME_PLUGIN_KEYS as readonly string[]).includes(pluginKey)
+  return RETIRED_BUNDLED_THEME_PLUGIN_KEYS.some((key) => key === pluginKey)
 }
 
 export function normalizeRetiredThemePlugins(value: unknown): string[] {

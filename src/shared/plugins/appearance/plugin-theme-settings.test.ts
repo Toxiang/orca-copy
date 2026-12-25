@@ -14,27 +14,29 @@ type MigrationInput = Parameters<typeof migrateRetiredBundledThemeSettings>[0]
 type RemovalSettings = Parameters<typeof pluginThemeSettingsAfterRemoval>[0]
 
 const validThirdPartyPalette = {
-  id: 'plugin:acme.other/other-dark',
+  id: 'plugin:acme.other/other-dark' as const,
   colors: { background: '#111827', foreground: '#f3f4f6', black: '#000000' }
 }
 
 describe('retired bundled theme migration', () => {
   it('maps only actually retired bundled plugin choices and normalizes the remaining palettes', () => {
-    const settings = {
-      pluginAppThemeDark: `${OLD_VSCODE}/vs-code-dark`,
-      pluginAppThemeLight: `${OLD_GITHUB}/github-light-default`,
-      editorThemeDark: `${OLD_VSCODE}/vs-code-dark-modern`,
-      editorThemeLight: `${OLD_GITHUB}/github-light-default`,
-      terminalThemeDark: `${OLD_GITHUB}/github-dark-default`,
-      terminalThemeLight: `${OLD_GITHUB}/github-light-default`,
-      terminalPluginPalettes: [
-        { id: `${OLD_GITHUB}/github-dark-default`, colors: { background: '#0d1117' } },
-        validThirdPartyPalette,
-        null,
-        { id: 'not-a-plugin-id', colors: { background: '#000000' } },
-        { id: 'plugin:acme.other/broken', colors: { background: 'nope' } }
-      ]
-    } as unknown as MigrationInput
+    const settings: MigrationInput = JSON.parse(
+      JSON.stringify({
+        pluginAppThemeDark: `${OLD_VSCODE}/vs-code-dark`,
+        pluginAppThemeLight: `${OLD_GITHUB}/github-light-default`,
+        editorThemeDark: `${OLD_VSCODE}/vs-code-dark-modern`,
+        editorThemeLight: `${OLD_GITHUB}/github-light-default`,
+        terminalThemeDark: `${OLD_GITHUB}/github-dark-default`,
+        terminalThemeLight: `${OLD_GITHUB}/github-light-default`,
+        terminalPluginPalettes: [
+          { id: `${OLD_GITHUB}/github-dark-default`, colors: { background: '#0d1117' } },
+          validThirdPartyPalette,
+          null,
+          { id: 'not-a-plugin-id', colors: { background: '#000000' } },
+          { id: 'plugin:acme.other/broken', colors: { background: 'nope' } }
+        ]
+      })
+    )
 
     expect(migrateRetiredBundledThemeSettings(settings, RETIRED_KEYS)).toEqual({
       pluginAppThemeDark: GRADIANTO,
@@ -49,13 +51,13 @@ describe('retired bundled theme migration', () => {
   })
 
   it('preserves a same-id marketplace install and explicit third-party/Match Terminal choices', () => {
-    const settings = {
+    const settings: MigrationInput = {
       pluginAppThemeDark: `${OLD_GITHUB}/github-dark-default`,
       pluginAppThemeLight: 'match-terminal',
       editorThemeDark: 'plugin:acme.other/other-dark',
       terminalThemeDark: 'Dracula',
       terminalPluginPalettes: [validThirdPartyPalette]
-    } as unknown as MigrationInput
+    }
 
     expect(migrateRetiredBundledThemeSettings(settings, [])).toEqual({})
     expect(migrateRetiredBundledThemeSettings(settings, ['acme.other'])).toEqual({})
@@ -101,24 +103,26 @@ describe('retired bundled theme migration', () => {
 
 describe('retired bundled theme retirement cleanup', () => {
   it('falls back to Gradianto only for an actual bundled retirement and normalizes palettes', () => {
-    const settings = {
-      theme: 'dark',
-      pluginAppThemeDark: `${OLD_GITHUB}/github-dark-default`,
-      pluginAppThemeLight: `${OLD_GITHUB}/github-light-default`,
-      editorThemeDark: `${OLD_GITHUB}/github-dark-default`,
-      editorThemeLight: `${OLD_GITHUB}/github-light-default`,
-      terminalThemeDark: `${OLD_GITHUB}/github-dark-default`,
-      terminalThemeLight: `${OLD_GITHUB}/github-light-default`,
-      pluginIconTheme: null,
-      pluginAppTheme: null,
-      themeBeforePlugin: null,
-      terminalPluginPalettes: [
-        { id: `${OLD_GITHUB}/github-dark-default`, colors: { background: '#0d1117' } },
-        validThirdPartyPalette,
-        null,
-        { id: 'plugin:acme.other/broken', colors: { background: 'nope' } }
-      ]
-    } as unknown as RemovalSettings
+    const settings: RemovalSettings = JSON.parse(
+      JSON.stringify({
+        theme: 'dark',
+        pluginAppThemeDark: `${OLD_GITHUB}/github-dark-default`,
+        pluginAppThemeLight: `${OLD_GITHUB}/github-light-default`,
+        editorThemeDark: `${OLD_GITHUB}/github-dark-default`,
+        editorThemeLight: `${OLD_GITHUB}/github-light-default`,
+        terminalThemeDark: `${OLD_GITHUB}/github-dark-default`,
+        terminalThemeLight: `${OLD_GITHUB}/github-light-default`,
+        pluginIconTheme: null,
+        pluginAppTheme: null,
+        themeBeforePlugin: null,
+        terminalPluginPalettes: [
+          { id: `${OLD_GITHUB}/github-dark-default`, colors: { background: '#0d1117' } },
+          validThirdPartyPalette,
+          null,
+          { id: 'plugin:acme.other/broken', colors: { background: 'nope' } }
+        ]
+      })
+    )
 
     expect(
       pluginThemeSettingsAfterRemoval(settings, 'stablyai.orca-github-vscode-theme', {
@@ -136,7 +140,7 @@ describe('retired bundled theme retirement cleanup', () => {
   })
 
   it('does not apply the bundled fallback to a same-id marketplace install removal', () => {
-    const settings = {
+    const settings: RemovalSettings = {
       theme: 'dark',
       pluginAppThemeDark: `${OLD_GITHUB}/github-dark-default`,
       pluginAppThemeLight: `${OLD_GITHUB}/github-light-default`,
@@ -148,7 +152,7 @@ describe('retired bundled theme retirement cleanup', () => {
       pluginAppTheme: null,
       themeBeforePlugin: null,
       terminalPluginPalettes: [validThirdPartyPalette]
-    } as unknown as RemovalSettings
+    }
 
     expect(pluginThemeSettingsAfterRemoval(settings, 'stablyai.orca-github-vscode-theme')).toEqual({
       pluginAppThemeDark: null,
@@ -168,7 +172,7 @@ describe('retired bundled theme retirement cleanup', () => {
   ] as const)(
     'keeps an explicit modern slot during retirement cleanup: %s',
     (_case, modernSlots, expectedSlots) => {
-      const settings = {
+      const settings: RemovalSettings = {
         theme: 'dark',
         pluginAppTheme: `${OLD_GITHUB}/github-dark-default`,
         themeBeforePlugin: 'dark',
@@ -180,7 +184,7 @@ describe('retired bundled theme retirement cleanup', () => {
         pluginIconTheme: null,
         terminalPluginPalettes: [],
         ...modernSlots
-      } as unknown as RemovalSettings
+      }
       const update = pluginThemeSettingsAfterRemoval(
         settings,
         'stablyai.orca-github-vscode-theme',
@@ -201,7 +205,7 @@ describe('retired bundled theme retirement cleanup', () => {
   )
 
   it('clears choices to defaults when an ordinary plugin is removed', () => {
-    const settings = {
+    const settings: RemovalSettings = {
       theme: 'dark',
       pluginAppThemeDark: 'plugin:acme.other/other-dark',
       pluginAppThemeLight: 'plugin:acme.other/other-light',
@@ -213,7 +217,7 @@ describe('retired bundled theme retirement cleanup', () => {
       pluginAppTheme: null,
       themeBeforePlugin: null,
       terminalPluginPalettes: []
-    } as unknown as RemovalSettings
+    }
 
     expect(pluginThemeSettingsAfterRemoval(settings, 'acme.other')).toEqual({
       pluginAppThemeDark: null,

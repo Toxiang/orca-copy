@@ -17,13 +17,11 @@ import {
   requireActiveEnvironmentOrNull,
   webRuntimeState
 } from '../../runtime/client/web-runtime-session'
-import { zcodePlanSiteOwner, settingsForZcodePlanSiteOwner } from './web-zcode-plan-site'
+import { zcodePlanSiteOwner } from './web-zcode-plan-site'
 import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
 import { seedBrowserCohortDefaults } from './web-defaults-cohort'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
-import { writeStoredSettings } from './web-stored-settings'
-
-export { writeStoredSettings } from './web-stored-settings'
+import { settingsForActiveVisibilityOwner as applyActiveVisibilityOwner } from './web-settings-visibility'
 
 let skillsPageOwner: string | null = null
 
@@ -93,6 +91,26 @@ export function getStoredSettings(): GlobalSettings {
   settings.floatingTerminalEnabled = false // A browser tab cannot host it, whatever was stored (#40268).
   Reflect.deleteProperty(settings, 'retiredBundledThemePlugins')
   return settings
+}
+
+export function writeStoredSettings(
+  settings: GlobalSettings,
+  explicitActiveRuntimeEnvironmentId?: string | null
+): void {
+  const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
+  const durable = prefNorm.retainOriginalWebChatSetting(settings, stored)
+  delete durable.nativeChatAutoContinueAfterUsageLimit
+  delete durable.skillsPageAvailable
+  if (explicitActiveRuntimeEnvironmentId !== undefined) {
+    durable.activeRuntimeEnvironmentId = explicitActiveRuntimeEnvironmentId
+  } else {
+    if (Object.hasOwn(stored, 'activeRuntimeEnvironmentId')) {
+      durable.activeRuntimeEnvironmentId = stored.activeRuntimeEnvironmentId ?? null
+    } else {
+      delete durable.activeRuntimeEnvironmentId
+    }
+  }
+  writeJson(SETTINGS_STORAGE_KEY, durable)
 }
 
 function settleRuntimeSettings(
@@ -184,24 +202,7 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
 }
 
 export function settingsForActiveVisibilityOwner(settings: GlobalSettings): GlobalSettings {
-  const environment = requireActiveEnvironmentOrNull()
-  const ownedSettings = chatSettings.project(settingsForZcodePlanSiteOwner(settings, environment))
-  ownedSettings.skillsPageAvailable =
-    skillsPageOwner !== null && zcodePlanSiteOwner(environment) === skillsPageOwner
-  if (!environment) {
-    return ownedSettings
-  }
-  if (
-    environment.id === webRuntimeState.worktreeVisibilityDefaultsRuntimeEnvironmentId &&
-    webRuntimeState.worktreeVisibilityDefaultsRuntimeValue
-  ) {
-    return {
-      ...ownedSettings,
-      worktreeVisibilityDefaults: webRuntimeState.worktreeVisibilityDefaultsRuntimeValue
-    }
-  }
-  const { worktreeVisibilityDefaults: _unsupported, ...supportedSettings } = ownedSettings
-  return supportedSettings as GlobalSettings
+  return applyActiveVisibilityOwner(settings, skillsPageOwner)
 }
 
 export async function syncRuntimeBackedSettings(

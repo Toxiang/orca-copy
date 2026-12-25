@@ -12,6 +12,10 @@ function factsStorage(): Storage | null {
   }
 }
 
+function isFactsMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function readFactsMap(): Record<string, unknown> {
   const raw = factsStorage()?.getItem(RETIRED_THEME_FACTS_STORAGE_KEY)
   if (!raw) {
@@ -19,9 +23,7 @@ function readFactsMap(): Record<string, unknown> {
   }
   try {
     const parsed: unknown = JSON.parse(raw)
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {}
+    return isFactsMap(parsed) ? parsed : {}
   } catch {
     return {}
   }

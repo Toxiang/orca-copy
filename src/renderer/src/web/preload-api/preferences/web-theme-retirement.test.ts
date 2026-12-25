@@ -11,6 +11,7 @@ import {
 } from './web-preference-normalization'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import type { StoredWebRuntimeEnvironment } from '../../pairing/web-runtime-environment'
 import { webRuntimeState } from '../../runtime/client/web-runtime-session'
 
 const GRADIANTO = 'plugin:toxiang.gradianto-deep-ocean/gradianto-deep-ocean' as const
@@ -25,11 +26,32 @@ const OLD_PALETTE = {
   colors: { background: '#0d1117', foreground: '#e6edf3', black: '#000000' }
 }
 
+function makeHostEnvironment(id: string): StoredWebRuntimeEnvironment {
+  return {
+    id,
+    name: id,
+    createdAt: 1,
+    updatedAt: 1,
+    pairingRevision: 1,
+    lastUsedAt: 1,
+    runtimeId: `runtime-${id}`,
+    preferredEndpointId: `endpoint-${id}`,
+    endpoints: [
+      {
+        id: `endpoint-${id}`,
+        kind: 'websocket',
+        label: 'Local',
+        endpoint: `ws://127.0.0.1/${id}`,
+        deviceToken: `token-${id}`,
+        publicKeyB64: 'AAAA'
+      }
+    ]
+  }
+}
+
 function activateHost(environmentId: string | null): void {
   webRuntimeState.activeEnvironment =
-    environmentId === null
-      ? null
-      : ({ id: environmentId } as unknown as typeof webRuntimeState.activeEnvironment)
+    environmentId === null ? null : makeHostEnvironment(environmentId)
 }
 
 function storedOldSettings(): Record<string, unknown> {
