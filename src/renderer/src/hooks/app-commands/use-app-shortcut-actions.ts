@@ -7,6 +7,8 @@ const APP_SHORTCUT_ACTIONS = {
   setRightSidebarTab: appStoreActions.setRightSidebarTab,
   showRightSidebarFiles: appStoreActions.showRightSidebarFiles,
   showRightSidebarSearch: appStoreActions.showRightSidebarSearch,
+  showLeftProjectFiles: appStoreActions.showLeftProjectFiles,
+  showLeftProjectSearch: appStoreActions.showLeftProjectSearch,
   openDiffNotesSendMenuForActiveWorktree: appStoreActions.openDiffNotesSendMenuForActiveWorktree
 }
 

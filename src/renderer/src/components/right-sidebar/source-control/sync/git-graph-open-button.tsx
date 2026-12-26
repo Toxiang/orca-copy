@@ -68,12 +68,14 @@ export function useGitGraphSupport(
 export function GitGraphOpenButton({
   worktreeId,
   support: { support, recheck, executionHostId },
-  onOpen
+  onOpen,
+  label: labelOverride
 }: {
   worktreeId: string
   /** From `useGitGraphSupport`, owned by the panel so the scope menu shares one probe. */
   support: GitGraphSupport
   onOpen?: (event: SourceControlRowOpenEvent) => void
+  label?: string
 }) {
   const t = useTranslate()
   // The toolbar hides this button while the filter is open; when it returns unsupported, the host may have updated since.
@@ -87,7 +89,8 @@ export function GitGraphOpenButton({
       recheck()
     }
   }, [support, recheck])
-  const label = t('auto.components.right.sidebar.SourceControl.gitGraphButton', 'Graph')
+  const label =
+    labelOverride ?? t('auto.components.right.sidebar.SourceControl.gitGraphButton', 'Graph')
   const disabled = support !== true
   return (
     <Tooltip>
@@ -96,7 +99,7 @@ export function GitGraphOpenButton({
           type="button"
           variant="ghost"
           size="xs"
-          className="@max-[280px]/worktree-card:w-6 aria-disabled:cursor-default"
+          className={`${labelOverride ? '' : '@max-[280px]/worktree-card:w-6'} aria-disabled:cursor-default`}
           aria-disabled={disabled || undefined}
           aria-label={label}
           data-testid="source-control-git-graph-button"
@@ -113,7 +116,7 @@ export function GitGraphOpenButton({
           }}
         >
           <GitGraph className="size-3.5" />
-          <span className="@max-[280px]/worktree-card:hidden">{label}</span>
+          <span className={labelOverride ? '' : '@max-[280px]/worktree-card:hidden'}>{label}</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent>

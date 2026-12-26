@@ -4,9 +4,14 @@ import { useSourceControlAi } from '../ai/use-ai'
 import { useSourceControlFileListing } from '../listing/use-file-listing'
 import { useSourceControlReviewContext } from '../review/use-review-context'
 import { useSourceControlPanelState } from './use-panel-state'
+import { UNCOMMITTED_CHANGES_SCOPE } from './change-scope'
 
 /** Keep data foundation separate from action hooks so flows cannot become dependencies of the state they mutate. */
-export function useSourceControlPanelFoundation() {
+export function useSourceControlPanelFoundation({
+  forceWorkingTreeScope = false
+}: {
+  forceWorkingTreeScope?: boolean
+} = {}) {
   const panelState = useSourceControlPanelState()
   const updateSettingsOrThrow = useCallback(
     (...args: Parameters<ReturnType<typeof useAppStore.getState>['updateSettingsOrThrow']>) =>
@@ -53,6 +58,9 @@ export function useSourceControlPanelFoundation() {
     worktreeMap,
     worktreePath
   } = panelState
+  const changeScopeForPanel = forceWorkingTreeScope
+    ? UNCOMMITTED_CHANGES_SCOPE
+    : panelState.changeScope
 
   const listing = useSourceControlFileListing({
     activeRemoteActionSequence,
@@ -61,7 +69,7 @@ export function useSourceControlPanelFoundation() {
     branchEntries,
     branchName,
     branchSummary,
-    changeScope,
+    changeScope: changeScopeForPanel,
     collapsedSections,
     collapsedTreeDirs,
     commitScopeFiles,
@@ -125,7 +133,13 @@ export function useSourceControlPanelFoundation() {
     sourceControlAiActionsVisible
   ])
 
-  return { ...panelState, ...reviewContext, ...listing, ...ai }
+  return {
+    ...panelState,
+    ...reviewContext,
+    ...listing,
+    ...ai,
+    changeScope: changeScopeForPanel
+  }
 }
 
 export type SourceControlPanelFoundation = ReturnType<typeof useSourceControlPanelFoundation>

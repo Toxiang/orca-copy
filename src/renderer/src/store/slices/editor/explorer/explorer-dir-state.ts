@@ -49,8 +49,11 @@ export function createExplorerDirState(set: EditorSet, _get: EditorGet): Explore
       set((s) => {
         const routeRequestId = s.rightSidebarRouteRequestId + 1
         return {
-          rightSidebarOpen: true,
-          rightSidebarTab: 'explorer',
+          leftSidebarView: 'project' as const,
+          sidebarOpen: true,
+          ...(s.rightSidebarOpen && s.rightSidebarTab === 'explorer'
+            ? { rightSidebarOpen: false }
+            : {}),
           rightSidebarExplorerView: 'files',
           rightSidebarRouteRequestId: routeRequestId,
           linkedExplorerFolder: {
@@ -101,8 +104,11 @@ export function createExplorerDirState(set: EditorSet, _get: EditorGet): Explore
     pendingExplorerReveal: null,
     revealInExplorer: (worktreeId, filePath, inlineAction) =>
       set((s) => ({
-        rightSidebarOpen: true,
-        rightSidebarTab: 'explorer',
+        leftSidebarView: 'project' as const,
+        sidebarOpen: true,
+        ...(s.rightSidebarOpen && s.rightSidebarTab === 'explorer'
+          ? { rightSidebarOpen: false }
+          : {}),
         rightSidebarExplorerView: 'files',
         rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
         rightSidebarExplorerViewByWorktree: {

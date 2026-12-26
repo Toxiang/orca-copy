@@ -107,7 +107,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
         return
       }
       const state = useAppStore.getState()
-      state.showRightSidebarSearch({ query })
+      state.showLeftProjectSearch({ query })
     }
   })
   const addToChatAction = editorInstance.addAction({

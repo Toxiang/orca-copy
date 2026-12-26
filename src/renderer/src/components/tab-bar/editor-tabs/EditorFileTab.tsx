@@ -13,6 +13,7 @@ import { detectLanguage } from '../../../../../shared/editor-language/editor-lan
 import { renamedFileName } from '../../../../../shared/file-names/renamed-file-name'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { getOpenFileExecutionHostId } from '@/lib/workspace/ownership/unified-tab-host-ownership'
+import { editorTabFileName } from '../../../../../shared/workspace-layout/editor-tabs/editor-tab-file-name'
 import { resolveReviewRepository } from '@/lib/source-control/review/review-owner'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -206,11 +207,30 @@ export default function EditorFileTab({
   })
   const handleMenuOpenChange = useTabContextMenuOpening(setMenuOpen, retirePendingActivation)
   const slotProps = useTabStripSlotProps(file.tabId ?? file.id, isActive)
+  const hasSameBasename = useAppStoreKey('openFiles', (openFiles) => {
+    const fileName = editorTabFileName(file.relativePath, file.filePath)
+    return openFiles.some(
+      (candidate) =>
+        candidate.id !== file.id &&
+        candidate.worktreeId === file.worktreeId &&
+        editorTabFileName(candidate.relativePath, candidate.filePath) === fileName
+    )
+  })
+  const displayLabel = hasSameBasename
+    ? getEditorDisplayLabel(file, 'relativePath', t)
+    : getEditorDisplayLabel(file, undefined, t)
+  const duplicatePathSeparator = hasSameBasename ? displayLabel.lastIndexOf('/') : -1
+  const duplicatePathPrefix =
+    duplicatePathSeparator > 0 ? displayLabel.slice(0, duplicatePathSeparator + 1) : null
+  const displayName = duplicatePathPrefix
+    ? displayLabel.slice(duplicatePathSeparator + 1)
+    : displayLabel
 
   const tabRoot = (
     <div
       ref={setNodeRef}
       data-tab-id={file.tabId ?? file.id}
+      data-editor-tab-label={displayLabel}
       data-active={isActive ? 'true' : 'false'}
       data-closes-on-middle-click={middleClickCloses}
       data-pinned={isPinned ? 'true' : 'false'}
@@ -297,7 +317,14 @@ export default function EditorFileTab({
               openRenameInput()
             }}
           >
-            {getEditorDisplayLabel(file, undefined, t)}
+            {duplicatePathPrefix ? (
+              <>
+                <span className="text-muted-foreground/70">{duplicatePathPrefix}</span>
+                <span>{displayName}</span>
+              </>
+            ) : (
+              displayLabel
+            )}
             {placedElsewhere && repo ? ` · ${repo.displayName}` : ''}
           </span>
         )}
@@ -338,7 +365,7 @@ export default function EditorFileTab({
             tabRoot
           ) : (
             <TabHoverCard
-              title={`${getEditorDisplayLabel(file, undefined, t)}${placedElsewhere && repo ? ` · ${repo.displayName}` : ''}`}
+              title={`${displayLabel}${placedElsewhere && repo ? ` · ${repo.displayName}` : ''}`}
               programName={customEditor?.title ?? t('tabHoverCard.editor', 'Editor')}
               icon={
                 <EditorFileTabIcon

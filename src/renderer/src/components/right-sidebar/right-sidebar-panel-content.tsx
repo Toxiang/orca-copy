@@ -7,6 +7,7 @@ import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chro
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { FileExplorer, rightSidebarPanelLoaders } from './right-sidebar-panel-loaders'
 import { RightSidebarPanelLoadingState } from './RightSidebarPanelLoadingState'
+import { useTranslate } from '@/i18n/use-translate'
 
 const LinkedFolderList = lazy(() => import('./file-explorer/panel/LinkedFolderList'))
 const FolderWorkspaceSourceControl = lazy(rightSidebarPanelLoaders.folderSourceControl)
@@ -71,6 +72,47 @@ function ExplorerPanel({
   )
 }
 
+function ExplorerInLeftProjectNotice(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      data-explorer-moved-to-project=""
+      className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-2xs text-muted-foreground"
+    >
+      <span>{t('editorPreview.explorer.movedToLeft', '文件树已移至左侧「项目」面板')}</span>
+      <button
+        type="button"
+        className="rounded border border-sidebar-border px-2 py-1 text-foreground hover:bg-accent"
+        onClick={() => appStoreActions.setSidebarOpen(true)}
+      >
+        {t('editorPreview.explorer.openLeftProject', '打开左侧项目面板')}
+      </button>
+    </div>
+  )
+}
+
+function SourceControlInLeftCommitNotice(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div
+      data-source-control-moved-to-left=""
+      className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-2xs text-muted-foreground"
+    >
+      <span>{t('editorPreview.commit.movedToLeft', '提交视图已在左侧「提交」面板中打开')}</span>
+      <button
+        type="button"
+        className="rounded border border-sidebar-border px-2 py-1 text-foreground hover:bg-accent"
+        onClick={() => {
+          appStoreActions.setSidebarOpen(true)
+          appStoreActions.setLeftSidebarView('commit')
+        }}
+      >
+        {t('editorPreview.commit.openLeft', '打开左侧提交视图')}
+      </button>
+    </div>
+  )
+}
+
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
   tabTitle: string | undefined
@@ -89,6 +131,14 @@ export function RightSidebarPanelContent({
   const isFolderWorkspace = useAppStoreKey('activeWorkspaceKey', (activeWorkspaceKey) =>
     activeWorkspaceKey ? physicalWorkspaceOf(activeWorkspaceKey).startsWith('folder:') : false
   )
+  const projectOwnsExplorer = useAppStoreKey(
+    'leftSidebarView',
+    (leftSidebarView) => leftSidebarView === 'project'
+  )
+  const commitOwnsSourceControl = useAppStoreKey(
+    'leftSidebarView',
+    (leftSidebarView) => leftSidebarView === 'commit'
+  )
   const loading = {
     fallback: <RightSidebarPanelLoadingState tab={effectiveTab} title={tabTitle} />,
     recoveryEnabled: rightSidebarOpen
@@ -99,9 +149,12 @@ export function RightSidebarPanelContent({
       // Bot panel rows open their hover cards outside this rect's left edge, covering nothing in it.
       data-right-sidebar-panel=""
     >
-      {effectiveTab === 'explorer' && <ExplorerPanel {...loading} />}
+      {effectiveTab === 'explorer' &&
+        (projectOwnsExplorer ? <ExplorerInLeftProjectNotice /> : <ExplorerPanel {...loading} />)}
       {effectiveTab === 'source-control' &&
-        (isFolderWorkspace ? (
+        (commitOwnsSourceControl ? (
+          <SourceControlInLeftCommitNotice />
+        ) : isFolderWorkspace ? (
           rightSidebarOpen && <FolderWorkspaceSourceControl.WithFallback {...loading} />
         ) : (
           <SourceControl.WithFallback {...loading} />

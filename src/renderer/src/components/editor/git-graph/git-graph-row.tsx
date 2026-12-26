@@ -20,6 +20,7 @@ type GitGraphRowProps = {
   workspaces: React.ComponentProps<typeof GitGraphRefs>['workspaces']
   commitActionSupport: React.ComponentProps<typeof GitGraphRefs>['support']
   actionsController: React.ComponentProps<typeof GitGraphRefs>['controller']
+  compact?: boolean
   onSelect: (id: string) => void
   onSwitchToWorkspace: React.ComponentProps<typeof GitGraphRefs>['onSwitch']
   onOpenCommitDiff: (item: GitHistoryItem) => Promise<void>
@@ -37,6 +38,7 @@ export const GitGraphRow = React.memo(function GitGraphRow({
   workspaces,
   commitActionSupport,
   actionsController,
+  compact = false,
   onSelect,
   onSwitchToWorkspace,
   onOpenCommitDiff,
@@ -85,10 +87,14 @@ export const GitGraphRow = React.memo(function GitGraphRow({
           >
             {item.subject}
           </button>
-          <span className="truncate pr-2 text-muted-foreground">{item.author}</span>
-          <span className="truncate text-2xs text-muted-foreground">
-            {formatGitHistoryTimestamp(item.timestamp, intlLocale)}
-          </span>
+          {compact ? null : (
+            <>
+              <span className="truncate pr-2 text-muted-foreground">{item.author}</span>
+              <span className="truncate text-2xs text-muted-foreground">
+                {formatGitHistoryTimestamp(item.timestamp, intlLocale)}
+              </span>
+            </>
+          )}
         </div>
       </ContextMenuTrigger>
       {hasOpenedMenu ? (

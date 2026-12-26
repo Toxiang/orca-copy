@@ -293,14 +293,14 @@ export function createAppCommandHandlers(
       'sidebar.explorer.toggle',
       () =>
         rightSidebarRevealable
-          ? claim('sidebar.explorer.toggle', () => actions.showRightSidebarFiles())
+          ? claim('sidebar.explorer.toggle', () => actions.showLeftProjectFiles())
           : false
     ],
     [
       'sidebar.search.toggle',
       () =>
         rightSidebarRevealable
-          ? claim('sidebar.search.toggle', () => actions.showRightSidebarSearch())
+          ? claim('sidebar.search.toggle', () => actions.showLeftProjectSearch())
           : false
     ],
     [

@@ -95,6 +95,7 @@ export function renderTabBarSurface(
     clientHostedBrowserRows,
     pinnedCount
   } = strip
+  const editorTabCount = orderedItems.filter((item) => item.type === 'editor').length
   const { tabStripRef, tabStripOverflowState, scrollTabStrip, subscribeToStripResize } =
     tabStripNavigation
   const renderItems = (
@@ -144,6 +145,14 @@ export function renderTabBarSurface(
             {t('auto.components.tab.bar.TabBar.7a9b4af2af', 'Scroll tabs left')}
           </TooltipContent>
         </Tooltip>
+      ) : null}
+      {editorTabCount > 0 ? (
+        <div
+          data-editor-tab-group-label=""
+          className="my-auto flex h-pill shrink-0 items-center rounded-md bg-worktree-sidebar-foreground/6 px-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground @max-[520px]/tab-strip:hidden"
+        >
+          {t('editorPreview.tabBar.filesGroup', '文件')}
+        </div>
       ) : null}
       {/* Keep drag siblings anchored; only the insertion bar moves. */}
       <WindowedTabStrip

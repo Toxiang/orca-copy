@@ -23,6 +23,7 @@ export function SourceControlPanelContent({
   ...props
 }: SourceControlPanelReadyProps & { fileListHeader?: ReactNode }) {
   const { activeWorktree, currentWorktreeId, model, worktreePath } = props
+  const leftCommit = props.presentation === 'left-commit'
   const embedded = useIsSourceControlCard()
   const t = useTranslate()
   const commitFilesHeaderRef = useRef<HTMLButtonElement>(null)
@@ -93,7 +94,7 @@ export function SourceControlPanelContent({
   } = model
 
   const recovery = useGitCommitActionsSupport(
-    conflictOperation === 'revert' ? model.activeRepoTarget : null
+    !leftCommit && conflictOperation === 'revert' ? model.activeRepoTarget : null
   )
   const workingTreeAbsentPaths = useMemo(() => getWorkingTreeAbsentPaths(entries), [entries])
   const hasFilteredUncommittedEntries = displaySections.length > 0
@@ -114,6 +115,7 @@ export function SourceControlPanelContent({
     stickyFilterActive
   )
   const commitSurfaceShown =
+    !leftCommit &&
     scopeKind !== 'commit' &&
     shouldRenderCommitArea(unresolvedConflicts.length, conflictOperation, recovery.supported)
   const showGenericEmptyState =

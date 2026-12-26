@@ -39,6 +39,9 @@ export type UISlicePreferences = {
   /** Which list the sidebar body shows. Navigator-only; does not change the active view. */
   sidebarBody: 'workspaces' | 'agents'
   setSidebarBody: (body: UISlicePreferences['sidebarBody']) => void
+  /** Left sidebar surface: workspace navigator or the project file tree. */
+  leftSidebarView: 'workspaces' | 'project' | 'commit'
+  setLeftSidebarView: (view: UISlicePreferences['leftSidebarView']) => void
   groupBy: 'none' | 'workspace-status' | 'repo' | 'pr-status'
   setGroupBy: (g: UISlicePreferences['groupBy']) => void
   sortBy: 'name' | 'smart' | 'recent' | 'repo' | 'manual'

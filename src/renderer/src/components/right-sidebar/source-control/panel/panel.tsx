@@ -11,10 +11,17 @@ import { SourceControlPanelReady } from './panel-ready'
 import { TaskFolderRepoSourceControl } from './task-folder-repo-source-control'
 import { useSourceControlPanelModel } from './use-panel-model'
 import { useSourceControlScope } from './worktree-scope'
+import type { SourceControlPanelPresentation } from './panel-props'
 
-function SourceControlSingleRepoPanel(): React.JSX.Element {
+function SourceControlSingleRepoPanel({
+  presentation = 'sidebar'
+}: {
+  presentation?: SourceControlPanelPresentation
+}): React.JSX.Element {
   const t = useTranslate()
-  const model = useSourceControlPanelModel()
+  const model = useSourceControlPanelModel({
+    forceWorkingTreeScope: presentation === 'left-commit'
+  })
   const { activeRepo, activeWorktree, isFolder, worktreePath } = model
 
   if (!activeWorktree || !activeRepo || !worktreePath) {
@@ -43,12 +50,17 @@ function SourceControlSingleRepoPanel(): React.JSX.Element {
       activeWorktree={activeWorktree}
       currentWorktreeId={activeWorktree.id}
       model={model}
+      presentation={presentation}
       worktreePath={worktreePath}
     />
   )
 }
 
-function SourceControlActiveWorkspacePanel(): React.JSX.Element {
+function SourceControlActiveWorkspacePanel({
+  presentation = 'sidebar'
+}: {
+  presentation?: SourceControlPanelPresentation
+}): React.JSX.Element {
   const activeWorktree = useActiveWorktree()
   const activeRepo = useRepoById(activeWorktree?.repoId ?? null)
   const originalProject = useOriginalFolderProject(activeRepo, activeWorktree)
@@ -58,7 +70,7 @@ function SourceControlActiveWorkspacePanel(): React.JSX.Element {
     )
   }
 
-  const panel = <SourceControlSingleRepoPanel />
+  const panel = <SourceControlSingleRepoPanel presentation={presentation} />
   if (!activeRepo || !activeWorktree?.taskFolderRoot || !activeWorktree.path) {
     return panel
   }
@@ -88,11 +100,15 @@ function SourceControlActiveWorkspacePanel(): React.JSX.Element {
   )
 }
 
-export const SourceControlPanel = memo(function SourceControlPanel() {
+export const SourceControlPanel = memo(function SourceControlPanel({
+  presentation = 'sidebar'
+}: {
+  presentation?: SourceControlPanelPresentation
+}) {
   useUiLanguageRevision()
   const scoped = useSourceControlScope() !== null
   if (scoped) {
-    return <SourceControlSingleRepoPanel />
+    return <SourceControlSingleRepoPanel presentation={presentation} />
   }
-  return <SourceControlActiveWorkspacePanel />
+  return <SourceControlActiveWorkspacePanel presentation={presentation} />
 })

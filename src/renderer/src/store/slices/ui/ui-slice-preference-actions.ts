@@ -51,6 +51,8 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
     gitGraphFiltersByWorktree: {},
     sidebarBody: 'workspaces',
     setSidebarBody: (body) => set({ sidebarBody: body }),
+    leftSidebarView: 'workspaces',
+    setLeftSidebarView: (view) => set({ leftSidebarView: view }),
 
     ...createGroupPreferenceActions(set, get),
 

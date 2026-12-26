@@ -18,9 +18,14 @@ import { isEmbeddedSourceControlCard, useSourceControlScope } from './worktree-s
 import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { LeftCommitActionFooter } from './left-commit-action-footer'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { useTranslate } from '@/i18n/use-translate'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
-  const { currentWorktreeId, model, worktreePath } = props
+  const { currentWorktreeId, model, presentation, worktreePath } = props
+  const t = useTranslate()
+  const leftCommit = presentation === 'left-commit'
   const {
     activeWorktreeId,
     branchLineTotal,
@@ -66,10 +71,17 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   } = model
   // One probe per panel: the header Graph button and the scope menu's Graph item share it.
   const scope = useSourceControlScope()
+  const graphEntryVisible = isGitHistoryVisible || leftCommit
+  const graphExecutionHostId =
+    scope?.executionHostId ??
+    getRepoExecutionHostId({
+      connectionId: props.activeRepo.connectionId,
+      executionHostId: props.activeRepo.executionHostId
+    })
   const graphSupport = useGitGraphSupport(
     currentWorktreeId,
-    isGitHistoryVisible,
-    scope?.executionHostId
+    graphEntryVisible,
+    graphExecutionHostId
   )
   // A folder card's header owns filter, Graph and overflow; a full panel's file-list header does.
   const embedded = isEmbeddedSourceControlCard(scope)
@@ -80,7 +92,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
       currentWorktreeId,
       () => resolveSplitTargetGroupId(event),
       placementWorkspaceId,
-      scope?.executionHostId
+      graphExecutionHostId
     )
   }
   const panelActions: SourceControlPanelActions = {
@@ -92,7 +104,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     branchCompareRefreshDisabled: !branchSummary || branchSummary.status === 'loading',
     diffCommentCount,
     onExpandNotes: () => setDiffCommentsExpanded(true),
-    onOpenGitGraph: isGitHistoryVisible ? () => openGraph() : undefined,
+    onOpenGitGraph: graphEntryVisible ? () => openGraph() : undefined,
     gitGraphDisabled: graphSupport.support !== true
   }
   const filter = {
@@ -103,24 +115,25 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   }
 
   // Sits under the commit composer, so it renders inside the scrolling content.
-  const fileListHeader = isGitHistoryVisible ? (
-    <SourceControlChangeScopeBar
-      {...props}
-      graphSupported={graphSupport.support === true}
-      filter={embedded ? null : filter}
-      overflowMenu={
-        embedded ? null : (
-          <>
-            <SourceControlViewModeToggle panelActions={panelActions} className="size-5" />
-            <SourceControlHeaderOverflowMenu
-              panelActions={panelActions}
-              triggerClassName="size-5"
-            />
-          </>
-        )
-      }
-    />
-  ) : null
+  const fileListHeader =
+    isGitHistoryVisible && !leftCommit ? (
+      <SourceControlChangeScopeBar
+        {...props}
+        graphSupported={graphSupport.support === true}
+        filter={embedded ? null : filter}
+        overflowMenu={
+          embedded ? null : (
+            <>
+              <SourceControlViewModeToggle panelActions={panelActions} className="size-5" />
+              <SourceControlHeaderOverflowMenu
+                panelActions={panelActions}
+                triggerClassName="size-5"
+              />
+            </>
+          )
+        }
+      />
+    ) : null
 
   return (
     <>
@@ -160,15 +173,16 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             )
           }
           graphControl={
-            isGitHistoryVisible ? (
+            graphEntryVisible ? (
               <GitGraphOpenButton
                 worktreeId={currentWorktreeId}
                 support={graphSupport}
                 onOpen={openGraph}
+                label={leftCommit ? t('editorPreview.commit.gitLog', 'Git 日志') : undefined}
               />
             ) : null
           }
-          toolsInFileListHeader={isGitHistoryVisible}
+          toolsInFileListHeader={isGitHistoryVisible && !leftCommit}
         />
 
         {activeWorktreeId && worktreePath && diffCommentCount > 0 && (
@@ -203,6 +217,8 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           />
           <SourceControlPanelContent {...props} fileListHeader={fileListHeader} />
         </div>
+
+        {leftCommit ? <LeftCommitActionFooter {...props} /> : null}
 
         {selectedKeys.size > 0 && (
           <BulkActionBar

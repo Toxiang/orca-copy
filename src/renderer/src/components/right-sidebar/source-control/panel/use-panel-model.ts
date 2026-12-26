@@ -59,8 +59,8 @@ function resolveTwinsStep(
   return forcePushResolves ? 'force_push' : 'pull'
 }
 
-export function useSourceControlPanelModel() {
-  const foundation = useSourceControlPanelFoundation()
+export function useSourceControlPanelModel(options?: { forceWorkingTreeScope?: boolean }) {
+  const foundation = useSourceControlPanelFoundation(options)
   const commitFlows = useSourceControlCommitFlows(foundation)
   const reviewFlows = useSourceControlReviewFlows(foundation)
   const createPrIntentFlows = useSourceControlCreatePrIntentFlows(

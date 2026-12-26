@@ -3,7 +3,7 @@ import { useAppStore } from '../../../store/index'
 
 export function useTerminalSelectionSearch() {
   const handleSearchSelectedText = useCallback((selectedText: string): void => {
-    useAppStore.getState().showRightSidebarSearch({ query: selectedText })
+    useAppStore.getState().showLeftProjectSearch({ query: selectedText })
   }, [])
   return { handleSearchSelectedText }
 }

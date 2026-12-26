@@ -10,6 +10,41 @@ import { defaultFileSearchState } from '../editor/search/file-search-state'
 // even after the seed is consumed or the workspace's search state is purged and recreated.
 let lastFileSearchRevision = 0
 
+type ExplorerSearchPayload = { query?: string | null; includePattern?: string | null }
+type ExplorerSearchState = ReturnType<typeof defaultFileSearchState>
+
+function nextExplorerSearchState(
+  current: ExplorerSearchState,
+  payload?: ExplorerSearchPayload
+): ExplorerSearchState {
+  const query = payload?.query?.trim() ? payload.query : null
+  const includePattern = payload?.includePattern?.trim() ? payload.includePattern : null
+  const shouldSeed = Boolean(query || includePattern)
+  const shouldFocus = !shouldSeed
+  return {
+    ...current,
+    ...(query ? { query } : {}),
+    ...(includePattern ? { includePattern } : {}),
+    ...(shouldSeed
+      ? {
+          results: null,
+          resultOwner: null,
+          error: null,
+          loading: false,
+          searchRevision: ++lastFileSearchRevision,
+          collapsedFiles: new Set<string>(),
+          seedRequestId: (current.seedRequestId ?? 0) + 1,
+          seedKind:
+            query || (current.seedRequestId !== undefined && current.seedKind === 'query')
+              ? ('query' as const)
+              : ('filters' as const),
+          ...(query ? { active: true } : {})
+        }
+      : {}),
+    ...(shouldFocus ? { focusRequestId: (current.focusRequestId ?? 0) + 1 } : {})
+  }
+}
+
 export type RightSidebarState = {
   rightSidebarOpen: boolean
   /** In memory, set only on a bot page: the workspace choice its panel stands in for, which is what persists. */
@@ -42,6 +77,11 @@ export type RightSidebarState = {
   setRightSidebarTab: (tab: ActiveRightSidebarTab, options?: { focusVaultSearch?: boolean }) => void
   showRightSidebarFiles: () => void
   showRightSidebarSearch: (payload?: {
+    query?: string | null
+    includePattern?: string | null
+  }) => void
+  showLeftProjectFiles: () => void
+  showLeftProjectSearch: (payload?: {
     query?: string | null
     includePattern?: string | null
   }) => void
@@ -141,43 +181,87 @@ export function createRightSidebarState(set: EditorSet, _get: EditorGet): RightS
           return next
         }
 
-        const query = payload?.query?.trim() ? payload.query : null
-        const includePattern = payload?.includePattern?.trim() ? payload.includePattern : null
         const current = s.fileSearchStateByWorktree[s.activeWorktreeId] || defaultFileSearchState()
-        // Why: any folder glob seeds; the live draft, not the committed store query, decides the rerun.
-        const shouldSeed = Boolean(query || includePattern)
-        const shouldFocus = !shouldSeed
-        const nextSearchState = {
-          ...current,
-          ...(query ? { query } : {}),
-          ...(includePattern ? { includePattern } : {}),
-          ...(shouldSeed
-            ? {
-                results: null,
-                resultOwner: null,
-                error: null,
-                loading: false,
-                searchRevision: ++lastFileSearchRevision,
-                collapsedFiles: new Set<string>(),
-                seedRequestId: (current.seedRequestId ?? 0) + 1,
-                // A filters-only seed must not demote a still-pending query seed.
-                seedKind:
-                  query || (current.seedRequestId !== undefined && current.seedKind === 'query')
-                    ? ('query' as const)
-                    : ('filters' as const),
-                // Why: a query covers the tree from this commit, so the hidden tree never loads first;
-                // a filters seed leaves `active` to the field, which owns whether a query is shown.
-                ...(query ? { active: true } : {})
-              }
-            : {}),
-          ...(shouldFocus ? { focusRequestId: (current.focusRequestId ?? 0) + 1 } : {})
-        }
+        const nextSearchState = nextExplorerSearchState(current, payload)
 
         return {
           ...next,
           fileSearchStateByWorktree: {
             ...s.fileSearchStateByWorktree,
             [s.activeWorktreeId]: nextSearchState
+          }
+        }
+      }),
+    showLeftProjectFiles: () =>
+      set((s) => {
+        const id = s.activeWorktreeId
+        const search = id ? s.fileSearchStateByWorktree[id] : undefined
+        const revision = ++lastFileSearchRevision
+        return {
+          leftSidebarView: 'project' as const,
+          sidebarOpen: true,
+          ...(s.rightSidebarOpen && s.rightSidebarTab === 'explorer'
+            ? { rightSidebarOpen: false }
+            : {}),
+          rightSidebarExplorerView: 'files' as const,
+          rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
+          ...(id && {
+            rightSidebarExplorerViewByWorktree: {
+              ...s.rightSidebarExplorerViewByWorktree,
+              [id]: 'files' as const
+            }
+          }),
+          ...(id &&
+            search && {
+              fileSearchStateByWorktree: {
+                ...s.fileSearchStateByWorktree,
+                [id]: {
+                  ...search,
+                  active: false,
+                  query: '',
+                  results: null,
+                  resultOwner: null,
+                  error: null,
+                  loading: false,
+                  collapsedFiles: new Set<string>(),
+                  seedRequestId: undefined,
+                  seedKind: undefined,
+                  focusRequestId: undefined,
+                  searchRevision: revision,
+                  clearDraftRequestId: revision
+                }
+              }
+            })
+        }
+      }),
+    showLeftProjectSearch: (payload) =>
+      set((s) => {
+        const next = {
+          leftSidebarView: 'project' as const,
+          sidebarOpen: true,
+          ...(s.rightSidebarOpen && s.rightSidebarTab === 'explorer'
+            ? { rightSidebarOpen: false }
+            : {}),
+          rightSidebarExplorerView: 'files' as const,
+          rightSidebarRouteRequestId: s.rightSidebarRouteRequestId + 1,
+          ...(s.activeWorktreeId
+            ? {
+                rightSidebarExplorerViewByWorktree: {
+                  ...s.rightSidebarExplorerViewByWorktree,
+                  [s.activeWorktreeId]: 'files' as const
+                }
+              }
+            : {})
+        }
+        if (!s.activeWorktreeId) {
+          return next
+        }
+        const current = s.fileSearchStateByWorktree[s.activeWorktreeId] || defaultFileSearchState()
+        return {
+          ...next,
+          fileSearchStateByWorktree: {
+            ...s.fileSearchStateByWorktree,
+            [s.activeWorktreeId]: nextExplorerSearchState(current, payload)
           }
         }
       }),

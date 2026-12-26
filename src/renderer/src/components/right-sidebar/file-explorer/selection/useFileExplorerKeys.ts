@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
+import { selectFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
 import type React from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
@@ -61,8 +62,7 @@ export function useFileExplorerKeys(opts: {
   activeWorktreeId: string | null
   pathOwner: LocalPathOpenOwner
 }): void {
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
-  const rightSidebarTab = useAppStoreKey('rightSidebarTab')
+  const explorerPanelActive = useAppStore(selectFileExplorerPanelActive)
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const keybindings = useAppStoreKey('keybindings')
 
@@ -146,7 +146,7 @@ export function useFileExplorerKeys(opts: {
     const isDirExpanded = (path: string): boolean => expandedPathsRef.current.has(path)
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (!rightSidebarOpen || rightSidebarTab !== 'explorer' || inlineInputRef.current) {
+      if (!explorerPanelActive || inlineInputRef.current) {
         return
       }
       const platform = getShortcutPlatform()
@@ -311,5 +311,5 @@ export function useFileExplorerKeys(opts: {
       rowFocus.cancel()
       removeAppKeyListener('keydown', onKeyDown)
     }
-  }, [keybindings, rightSidebarExplorerView, rightSidebarOpen, rightSidebarTab, opts.containerRef])
+  }, [keybindings, rightSidebarExplorerView, explorerPanelActive, opts.containerRef])
 }

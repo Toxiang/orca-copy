@@ -1,5 +1,6 @@
 import React from 'react'
 import { SourceControlPanel } from './panel'
+import type { SourceControlPanelPresentation } from './panel-props'
 
 import '../review/hosted-review-header-chrome'
 
@@ -17,8 +18,12 @@ import '../sync/remote-refresh'
 
 import '../ai/text-generation-defaults'
 
-function SourceControlInner(): React.JSX.Element {
-  return <SourceControlPanel />
+function SourceControlInner({
+  presentation
+}: {
+  presentation?: SourceControlPanelPresentation
+}): React.JSX.Element {
+  return <SourceControlPanel presentation={presentation} />
 }
 const SourceControl = React.memo(SourceControlInner)
 export default SourceControl

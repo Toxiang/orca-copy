@@ -70,7 +70,7 @@ export function useRightSidebarTabRouting(
         : undefined
     )
   const setRightSidebarTab = appStoreActions.setRightSidebarTab
-  const showRightSidebarFiles = appStoreActions.showRightSidebarFiles
+  const showLeftProjectFiles = appStoreActions.showLeftProjectFiles
   const setRightSidebarEffectiveTab = appStoreActions.setRightSidebarEffectiveTab
 
   useInstalledPluginRouteReconciliation({
@@ -111,7 +111,12 @@ export function useRightSidebarTabRouting(
       rememberedFolderTabByWorkspaceKeyRef.current[activeFolderWorkspaceKey] = tab
     }
     if (tab === 'explorer') {
-      showRightSidebarFiles()
+      showLeftProjectFiles()
+      return
+    }
+    if (tab === 'source-control' && useAppStore.getState().leftSidebarView === 'commit') {
+      appStoreActions.setSidebarOpen(true)
+      appStoreActions.setLeftSidebarView('commit')
       return
     }
     // Connectors again, while it shows a connector's page: back to the list.

@@ -50,7 +50,7 @@ export function revealPluginIconTheme(apply: () => Promise<unknown>): void {
     void apply()
     const state = useAppStore.getState()
     state.closeSettingsPage()
-    state.showRightSidebarFiles()
+    state.showLeftProjectFiles()
   })
 }
 

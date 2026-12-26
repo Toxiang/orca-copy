@@ -27,6 +27,7 @@ export type SourceControlCommitScopeFiles =
   | { commitId: string; status: 'ready'; entries: GitBranchChangeEntry[] }
 
 export const ALL_CHANGES_SCOPE: SourceControlChangeScope = { kind: 'all' }
+export const UNCOMMITTED_CHANGES_SCOPE: SourceControlChangeScope = { kind: 'uncommitted' }
 
 // Survives sidebar-tab unmounts per section (folder workspaces mount one per repo); any active worktree switch clears it.
 const rememberedScopes = new BoundedMap<string, SourceControlChangeScope>({ maxEntries: 64 })

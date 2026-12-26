@@ -173,7 +173,7 @@ export function useGlobalKeybindings(args: {
           input.preventDefault()
           notifyCapture('sidebar.search.toggle')
           runBuiltInOrReplacement('sidebar.search.toggle', () =>
-            actions.showRightSidebarSearch({ includePattern })
+            actions.showLeftProjectSearch({ includePattern })
           )
           return
         }
@@ -183,7 +183,7 @@ export function useGlobalKeybindings(args: {
           input.preventDefault()
           notifyCapture('sidebar.search.toggle')
           runBuiltInOrReplacement('sidebar.search.toggle', () =>
-            actions.showRightSidebarSearch({ query: selectedText })
+            actions.showLeftProjectSearch({ query: selectedText })
           )
           return
         }

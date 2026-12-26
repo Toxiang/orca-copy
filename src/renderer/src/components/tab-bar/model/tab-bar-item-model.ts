@@ -187,7 +187,11 @@ export function buildOrderedTabItems({
       })
     }
   }
-  return items
+  // File/diff tabs lead as one clear editor group; chat, terminal and browser tabs stay reachable after it.
+  return [
+    ...items.filter((item) => item.type === 'editor'),
+    ...items.filter((item) => item.type !== 'editor')
+  ]
 }
 
 export function buildTabDropIndicators(

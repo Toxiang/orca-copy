@@ -4,9 +4,9 @@ import {
   GitGraphCommitActionControls,
   GitGraphCommitConfirmStrip
 } from './git-graph-commit-action-controls'
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
-import { FileDiff, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronUp, FileDiff, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGitHistoryCommitActions } from '@/components/right-sidebar/source-control/sync/use-git-history-commit-actions'
@@ -29,6 +29,20 @@ const PAGE_AHEAD_ROWS = 8
 
 export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: string }) {
   const t = useTranslate()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState(false)
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false)
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) {
+      return
+    }
+    const update = (): void => setNarrow(root.clientWidth < 760)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
   // A folder workspace can show a child worktree's graph; its diffs belong next to it.
   const placementWorkspaceId = useAppStoreKey('unifiedTabsByWorktree', (unifiedTabsByWorktree) =>
     editorTabWorkspace(unifiedTabsByWorktree, tabId)
@@ -66,7 +80,10 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
     setWidth: commitGraphWidth,
     onDraftWidthChange: setDraftGraphWidth
   })
-  const columns = `160px ${draftGraphWidth}px minmax(200px,1fr) 120px 100px`
+  const columns = narrow
+    ? `112px ${draftGraphWidth}px minmax(160px,1fr)`
+    : `160px ${draftGraphWidth}px minmax(200px,1fr) 120px 100px`
+  const rowMinWidth = narrow ? draftGraphWidth + 300 : draftGraphWidth + 604
   const getScrollOffset = useCallback(
     () => getGitGraphViewport(controller, 'scrollOffset'),
     [controller]
@@ -114,7 +131,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
     placementWorkspaceId
   })
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-background text-foreground">
       <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border px-3">
         <GitGraphFilter
           worktreeId={worktreeId}
@@ -123,26 +140,49 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
           supported={gitGraphFilterSupported(result)}
           onChange={history.changeFilter}
         />
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <div className="flex shrink-0 items-center gap-1">
+          {narrow ? (
             <Button
               variant="ghost"
-              size="icon-sm"
-              aria-label={t('gitGraph.refresh', 'Refresh commits')}
-              onClick={() => void history.refresh()}
+              size="xs"
+              aria-expanded={!detailsCollapsed}
+              aria-label={
+                detailsCollapsed
+                  ? t('gitGraph.showDetails', '显示提交详情')
+                  : t('gitGraph.hideDetails', '收起提交详情')
+              }
+              data-testid="git-graph-details-toggle"
+              onClick={() => setDetailsCollapsed((collapsed) => !collapsed)}
             >
-              <RefreshCw className="size-4" />
+              {detailsCollapsed ? (
+                <ChevronDown className="size-4" />
+              ) : (
+                <ChevronUp className="size-4" />
+              )}
+              <span>{t('gitGraph.details', '详情')}</span>
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('gitGraph.refresh', 'Refresh commits')}</TooltipContent>
-        </Tooltip>
+          ) : null}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('gitGraph.refresh', 'Refresh commits')}
+                onClick={() => void history.refresh()}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('gitGraph.refresh', 'Refresh commits')}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
       {history.error && (
         <div className="shrink-0 px-3 py-2 text-xs text-destructive [overflow-wrap:anywhere]">
           {history.error}
         </div>
       )}
-      <div className="flex min-h-0 flex-1">
+      <div className={narrow ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1'}>
         <div
           ref={scrollRef}
           className="min-w-0 flex-1 overflow-auto scrollbar-sleek"
@@ -154,7 +194,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
             style={{
               height: GIT_GRAPH_HEADER_HEIGHT,
               gridTemplateColumns: columns,
-              minWidth: draftGraphWidth + 604
+              minWidth: rowMinWidth
             }}
           >
             <span>{t('gitGraph.branchTag', 'Branch / Tag')}</span>
@@ -191,12 +231,12 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
               />
             </div>
             <span>{t('gitGraph.message', 'Message')}</span>
-            <span>{t('gitGraph.author', 'Author')}</span>
-            <span>{t('gitGraph.date', 'Date')}</span>
+            {narrow ? null : <span>{t('gitGraph.author', 'Author')}</span>}
+            {narrow ? null : <span>{t('gitGraph.date', 'Date')}</span>}
           </div>
           <div
             className="relative min-w-max"
-            style={{ height: virtualHeight, minWidth: draftGraphWidth + 604 }}
+            style={{ height: virtualHeight, minWidth: rowMinWidth }}
           >
             {virtualRows.map((virtualRow) => {
               const viewModel = rows[virtualRow.index]!
@@ -218,6 +258,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
                   onSwitchToWorkspace={controller.switchToWorkspace}
                   onOpenCommitDiff={actions.openHistoryCommitDiff}
                   onHandleCommitAction={actions.handleCommitAction}
+                  compact={narrow}
                 />
               )
             })}
@@ -239,7 +280,14 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
             </div>
           )}
         </div>
-        <aside className="w-80 min-w-64 shrink-0 overflow-y-auto border-l border-border scrollbar-sleek">
+        <aside
+          hidden={narrow && detailsCollapsed}
+          className={
+            narrow
+              ? 'max-h-[46%] min-h-0 shrink-0 overflow-y-auto border-t border-border scrollbar-sleek'
+              : 'w-80 min-w-64 shrink-0 overflow-y-auto border-l border-border scrollbar-sleek'
+          }
+        >
           <GitGraphCommitConfirmStrip controller={controller.actions} />
           {selected && (
             <GitGraphDetails

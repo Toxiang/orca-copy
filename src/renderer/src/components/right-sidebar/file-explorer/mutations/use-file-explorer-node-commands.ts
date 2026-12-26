@@ -80,7 +80,7 @@ export function useFileExplorerNodeCommands({
 }: UseFileExplorerNodeCommandsParams): UseFileExplorerNodeCommandsResult {
   const collapseDirSubtree = appStoreActions.collapseDirSubtree
   const openModal = appStoreActions.openModal
-  const showRightSidebarSearch = appStoreActions.showRightSidebarSearch
+  const showLeftProjectSearch = appStoreActions.showLeftProjectSearch
 
   const selectedNodes = useMemo(
     () => rowProjection.getRowsByPaths(selectedPaths),
@@ -147,11 +147,11 @@ export function useFileExplorerNodeCommands({
       if (!activeWorktreeId || !worktreePath || !node.isDirectory) {
         return
       }
-      showRightSidebarSearch({
+      showLeftProjectSearch({
         includePattern: folderRelativePathToIncludeGlob(node.relativePath, worktreePath)
       })
     },
-    [activeWorktreeId, showRightSidebarSearch, worktreePath]
+    [activeWorktreeId, showLeftProjectSearch, worktreePath]
   )
 
   const handleAddFolderAsProject = useCallback(
