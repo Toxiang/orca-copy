@@ -6,6 +6,7 @@ import type { SetupAgentStartupPolicy } from '../../../shared/workspace-setup/or
 import type { RuntimeRepoSelector } from '../workspaces/catalog/runtime-repo-selector'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { invalidateAuthorizedRootsCache } from '../../ipc/worktrees/removal/registered-worktree-roots-cache'
+import { notifyJavaNavigationWorkspaceRemoved } from '../../java-navigation/java-navigation-workspace-lifecycle'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { assertWslMoveRepoWritable } from '../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { teardownStops } from '../workspaces/removal/owned-session-teardown-policy'
@@ -226,6 +227,15 @@ export class RuntimeRepositorySettingsController {
     const removalSettled = beginProjectRemoval(repo)
     try {
       store.removeProjectForHost(repo)
+      const repoHostId = getRepoExecutionHostId(repo)
+      await notifyJavaNavigationWorkspaceRemoved({
+        hostId: repoHostId,
+        repoId: repo.id,
+        repoPath: repo.path,
+        repoKind: repo.kind,
+        repoRemoved: true,
+        paths: [repo.path]
+      })
       // Retire confirmed local data before the second PTY wait, without spending its stop budget.
       if (confirmation) {
         const start = Date.now()

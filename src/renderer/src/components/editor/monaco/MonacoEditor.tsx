@@ -134,7 +134,14 @@ export default function MonacoEditor({
     () => toEditorModelUri(filePath, modelOwnerKey),
     [filePath, modelOwnerKey]
   )
-  useMonacoNavigationModelContext({ mountedEditor, modelUri, worktreeId, filePath, relativePath })
+  useMonacoNavigationModelContext({
+    fileId,
+    mountedEditor,
+    modelUri,
+    worktreeId,
+    filePath,
+    relativePath
+  })
   useEditorModelRekeyCarry(fileId, modelUri)
   useUnownedEditorModelDisposal(modelUri, modelOwnerKey === unownedModelOwnerKey)
   useNewModelLineEnding(mountedEditor, modelUri, fileId, language)

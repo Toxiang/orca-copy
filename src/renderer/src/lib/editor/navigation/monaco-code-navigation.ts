@@ -1,7 +1,4 @@
 import type * as Monaco from 'monaco-editor'
-import { useAppStore } from '@/store/index'
-import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
-import { lineRevealNeedsSourceView } from '@/components/editor/view-mode/markdown-preview-controls'
 import { areSameFilePaths } from './definition-candidate-ranking'
 import { extractImportSpecifierAtColumn } from './import-path-resolver'
 import {
@@ -15,15 +12,11 @@ import {
   registerNavigationModelContext,
   rememberCrossFileTarget,
   resolveModelNavContext,
-  type NavigationModelContext,
-  type PendingCrossFileTarget
+  type NavigationModelContext
 } from './monaco-navigation-context'
 import {
-  buildEditorOriginLocation,
   clearPendingNavigationRestore,
-  extractTargetCoords,
-  openSameFileNavigationJump,
-  recordNavigationHistoryJump
+  openSameFileNavigationJump
 } from './monaco-navigation-history-controller'
 import {
   disposeNavigationPreviewModels,
@@ -32,88 +25,21 @@ import {
 } from './monaco-navigation-preview-models'
 import { registerAstEditorFeatures } from './monaco-ast-editor-features'
 import {
-  readCachedSymbols,
   registerExtraNavigationProviders,
   STANDALONE_FILE_HOST
 } from './monaco-navigation-providers'
+import { cachedDefinitionPreview, openCrossFileDefinition } from './monaco-cross-file-opener'
 import { resolveSymbolDefinitions } from './symbol-definition-resolver'
 import { MAX_PARSE_BYTES } from './tree-sitter-runtime'
+import {
+  buildSemanticLocationLinks,
+  originSelectionRangeForPosition,
+  queryJavaSemanticNavigation,
+  reportJavaSemanticOutcome,
+  reportJavaSyntaxFallback
+} from './java-semantic-navigation'
 
 export { getNavigationModelContext, registerNavigationModelContext, type NavigationModelContext }
-
-function cachedDefinitionPreview(
-  model: Monaco.editor.ITextModel,
-  position: Monaco.IPosition
-): Monaco.languages.Location[] {
-  const symbols = readCachedSymbols(model)
-  const word = symbols && model.getWordAtPosition(position)
-  if (!symbols || !word) {
-    return []
-  }
-  return symbols
-    .filter((symbol) => !symbol.outlineOnly && symbol.name === word.word)
-    .map((symbol) => ({ uri: model.uri, range: symbol.selectionRange }))
-}
-
-function openCrossFileDefinition(
-  source: Monaco.editor.ICodeEditor,
-  target: PendingCrossFileTarget,
-  selectionOrPosition?: Monaco.IRange | Monaco.IPosition
-): boolean {
-  const state = useAppStore.getState()
-  const originLocation = buildEditorOriginLocation(source)
-  const { line, column, matchLength } = extractTargetCoords(selectionOrPosition, target)
-
-  recordNavigationHistoryJump(originLocation, {
-    worktreeId: target.worktreeId,
-    filePath: target.filePath,
-    relativePath: target.relativePath,
-    runtimeEnvironmentId: target.runtimeEnvironmentId,
-    line,
-    column,
-    mode: 'edit'
-  })
-
-  const language = detectLanguage(target.relativePath)
-  const opened = state.openFile(
-    {
-      filePath: target.filePath,
-      relativePath: target.relativePath,
-      worktreeId: target.worktreeId,
-      runtimeEnvironmentId: target.runtimeEnvironmentId,
-      language,
-      mode: 'edit'
-    },
-    {
-      focusEditor: true,
-      suppressActiveRuntimeFallback: target.runtimeEnvironmentId === null,
-      requireSelectionForResult: true
-    }
-  )
-  const finishReveal = (fileId: string | undefined): void => {
-    if (!fileId) {
-      return
-    }
-    if (lineRevealNeedsSourceView(target.filePath, language)) {
-      state.setMarkdownViewMode(fileId, 'source')
-    }
-
-    state.setPendingEditorReveal({
-      fileId,
-      filePath: target.filePath,
-      line,
-      column,
-      matchLength,
-      lfPosition: true
-    })
-  }
-  if (typeof opened === 'string') {
-    finishReveal(opened)
-  } else {
-    void opened.then(finishReveal)
-  }
-  return true
-}
 
 export function installMonacoCodeNavigation(monaco: typeof Monaco): () => void {
   const openerDisposable = monaco.editor.registerEditorOpener({
@@ -134,14 +60,53 @@ export function installMonacoCodeNavigation(monaco: typeof Monaco): () => void {
     [...SUPPORTED_NAVIGATION_MONACO_LANGUAGES],
     {
       async provideDefinition(model, position, token, context?: { isPreview: boolean }) {
-        if (token.isCancellationRequested || model.getValueLength() > MAX_PARSE_BYTES) {
+        if (token.isCancellationRequested) {
           return null
         }
         // Our Monaco patch distinguishes passive modifier gestures from click, F12 and Peek.
         if (context?.isPreview) {
+          if (model.getValueLength() > MAX_PARSE_BYTES) {
+            return null
+          }
           return cachedDefinitionPreview(model, position)
         }
         const ctx = resolveModelNavContext(model)
+        let javaFallback: Extract<
+          Awaited<ReturnType<typeof queryJavaSemanticNavigation>>,
+          { mode: 'fallback' }
+        > | null = null
+        if (model.getLanguageId() === 'java') {
+          const semanticOutcome = await queryJavaSemanticNavigation({
+            model,
+            position,
+            token,
+            kind: 'definition'
+          })
+          if (semanticOutcome.mode === 'cancelled') {
+            return null
+          }
+          if (semanticOutcome.mode === 'semantic') {
+            const links = await buildSemanticLocationLinks(
+              monaco,
+              model,
+              semanticOutcome.ctx,
+              semanticOutcome.targets,
+              originSelectionRangeForPosition(model, position),
+              token
+            )
+            if (token.isCancellationRequested || !links) {
+              return null
+            }
+            reportJavaSemanticOutcome(semanticOutcome, 'definition')
+            return links
+          }
+          if (semanticOutcome.mode === 'fallback') {
+            javaFallback = semanticOutcome
+          }
+        }
+        if (model.getValueLength() > MAX_PARSE_BYTES) {
+          return null
+        }
         const filePath = ctx?.filePath ?? model.uri.path
         const relativePath = ctx?.relativePath ?? model.uri.path
 
@@ -174,6 +139,9 @@ export function installMonacoCodeNavigation(monaco: typeof Monaco): () => void {
           )
 
           if (token.isCancellationRequested || targets.length === 0) {
+            if (javaFallback && !token.isCancellationRequested) {
+              reportJavaSyntaxFallback(javaFallback, 'definition', 0)
+            }
             return null
           }
 
@@ -261,6 +229,9 @@ export function installMonacoCodeNavigation(monaco: typeof Monaco): () => void {
               ctx.host.readFile,
               () => token.isCancellationRequested
             )
+          }
+          if (javaFallback && !token.isCancellationRequested) {
+            reportJavaSyntaxFallback(javaFallback, 'definition', links.length)
           }
           return token.isCancellationRequested ? null : links
         } finally {

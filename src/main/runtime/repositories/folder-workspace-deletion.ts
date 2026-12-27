@@ -21,6 +21,8 @@ import {
 } from './folder-workspace-unique-id-mutation'
 import type { RuntimeProjectGroupDependencies } from './runtime-project-group-controller'
 import type { BeforeCallerStop } from '../workspaces/removal/reply-before-caller-stop'
+import { notifyJavaNavigationWorkspaceRemoved } from '../../java-navigation/java-navigation-workspace-lifecycle'
+import { getFolderWorkspaceHostId } from '../../../shared/folder-workspaces/folder-workspace-host-id'
 
 export type FolderWorkspaceDeleteOptions = FolderWorkspaceMutationOptions & {
   runHooks?: boolean
@@ -177,16 +179,21 @@ export async function deleteFolderWorkspaceRow(
     }
     const deleted = store.removeFolderWorkspace(folderWorkspaceId)
     if (deleted) {
-      deps.notifyReposChanged()
-      // The same removal a worktree announces, so its consumers end work held there too.
       if (workspace) {
+        const folderHostId = getFolderWorkspaceHostId(workspace, store.getProjectGroups?.() ?? [])
+        await notifyJavaNavigationWorkspaceRemoved({
+          hostId: folderHostId,
+          worktreeIds: [folderWorkspaceKey(folderWorkspaceId)],
+          paths: [workspace.folderPath]
+        })
         deps.emitWorktreeLifecycle({
           kind: 'removed',
           worktreeId: folderWorkspaceKey(folderWorkspaceId),
           path: workspace.folderPath,
-          ...(workspace.executionHostId ? { hostId: workspace.executionHostId } : {})
+          hostId: folderHostId
         })
       }
+      deps.notifyReposChanged()
     }
     await cleanupState
     return {

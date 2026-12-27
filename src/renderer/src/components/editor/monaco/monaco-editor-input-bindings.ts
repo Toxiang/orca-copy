@@ -7,6 +7,7 @@ import { getModelText } from '../model-lifetime/buffer-text/monaco-model-file-te
 import { getMonacoCodebaseSearchQuery } from './monaco-codebase-search'
 import { formatSelectionReference } from '../contextual-copy/selection-copy'
 import { openAddToChatMenuAt } from '../../native-chat/selection-quotes/add-to-chat-point-menu'
+import { openJavaCallHierarchy } from '@/lib/editor/navigation/java-call-hierarchy-store'
 import { formatNativeChatQuote } from '../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { getDiffCommentPopoverLeft } from '../../diff-comments/diff-comment-popover-position'
 import {
@@ -148,6 +149,21 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
       })
     }
   })
+  const javaCallHierarchyAction = editorInstance.addAction({
+    id: 'orca.javaCallHierarchy',
+    label: translate('components.javaCallHierarchy.command', '调用层级'),
+    precondition: "editorLangId == 'java'",
+    contextMenuGroupId: 'navigation',
+    contextMenuOrder: 1,
+    run: () => {
+      const model = editorInstance.getModel()
+      const position = editorInstance.getPosition()
+      if (!model || !position || model.getLanguageId() !== 'java') {
+        return
+      }
+      openJavaCallHierarchy({ model, position })
+    }
+  })
   const onLargeTextPaste = (event: ClipboardEvent): void => {
     if (!event.composedPath().includes(editorDomNode)) {
       return
@@ -179,6 +195,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
       pasteCaptureNode.removeEventListener('paste', onLargeTextPaste, { capture: true })
       searchInFilesAction.dispose()
       addToChatAction.dispose()
+      javaCallHierarchyAction.dispose()
     }
   }
 }

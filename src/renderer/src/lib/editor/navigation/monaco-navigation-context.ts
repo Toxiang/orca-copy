@@ -153,6 +153,11 @@ export function resolveModelNavContext(
   }
   const state = useAppStore.getState()
   const runtimeEnvironmentId = runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId) ?? null
+  const worktree = findWorktreeById(state, worktreeId)
+  const localHost =
+    runtimeEnvironmentId === null &&
+    (!worktree?.hostId || worktree.hostId === 'local') &&
+    !worktree?.runtimeOwnerEnvironmentId
   const fileContext = buildWorkspaceFileContextForFile(
     worktreeId,
     worktreePath,
@@ -190,6 +195,9 @@ export function resolveModelNavContext(
     filePath,
     relativePath,
     runtimeEnvironmentId,
+    mode: context.mode,
+    diffSide: context.diffSide,
+    localHost: Boolean(localHost),
     host,
     readCache
   }

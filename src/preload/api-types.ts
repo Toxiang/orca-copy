@@ -95,6 +95,7 @@ import type {
   WorkspacePortsApi
 } from './api/workspaces/workspace-port-api'
 import type { LinkPreviewApi } from './api/link-preview/link-preview-api'
+import type { JavaNavigationApi } from './api/java-navigation/java-navigation-api'
 import type { WorkspaceSessionApi } from './api/workspaces/workspace-session-api'
 import type {
   FolderWorkspacesApi,
@@ -225,6 +226,8 @@ export type PreloadApi = {
   agentStatus: AgentStatusApi
   mobile: MobileApi
   speech: SpeechApi
+  /** Desktop only: local Java semantic navigation preview. */
+  javaNavigation?: JavaNavigationApi
 }
 
 declare global {
