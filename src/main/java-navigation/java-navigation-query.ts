@@ -13,7 +13,7 @@ const QUERY_TIMEOUT_MS = 30000
 
 export type JavaNavigationQuerySession = {
   isClosed: () => boolean
-  ensure: () => JavaNavigationStatus
+  ensure: () => Promise<JavaNavigationStatus>
   waitForSettled: (timeoutMs: number) => Promise<JavaNavigationStatus>
   statusSnapshot: () => JavaNavigationStatus
   activeClient: () => JdtlsProcess | null
@@ -51,7 +51,7 @@ export async function runJavaNavigationQuery(
   if (session.isClosed()) {
     return { status: session.statusSnapshot(), locations: [], cancelled: true }
   }
-  session.ensure()
+  await session.ensure()
   const settled = await session.waitForSettled(QUERY_READY_TIMEOUT_MS)
   if (session.consumeCancelled(request.requestId)) {
     return { status: session.statusSnapshot(), locations: [], cancelled: true }
@@ -78,7 +78,7 @@ export async function runJavaNavigationQuery(
       timeoutMs: QUERY_TIMEOUT_MS,
       requestId: request.requestId
     })
-    const normalized = normalizeJavaNavigationLocations(request.projectRoot, raw)
+    const normalized = await normalizeJavaNavigationLocations(request.projectRoot, raw)
     return {
       status: session.statusSnapshot(),
       ...normalized

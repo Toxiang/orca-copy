@@ -1,4 +1,4 @@
-import { mkdirSync, statSync } from 'node:fs'
+import { mkdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import type {
   JavaNavigationQueryRequest,
@@ -29,9 +29,9 @@ export type JavaNavigationSessionOptions = {
   resourcesPath?: string
 }
 
-function isDirectory(dirPath: string): boolean {
+async function isDirectory(dirPath: string): Promise<boolean> {
   try {
-    return statSync(dirPath).isDirectory()
+    return (await stat(dirPath)).isDirectory()
   } catch {
     return false
   }
@@ -47,6 +47,7 @@ export class JavaNavigationSession {
   private readonly readyGate = new JdtlsReadyGate()
   private client: JdtlsProcess | null = null
   private bootstrapPromise: Promise<void> | null = null
+  private ensurePromise: Promise<JavaNavigationStatus> | null = null
   private disposed = false
   private stopping = false
   private jdtls: JdtlsInstallation | null = null
@@ -85,14 +86,27 @@ export class JavaNavigationSession {
     return this.tracker.snapshot()
   }
 
-  ensure(): JavaNavigationStatus {
+  ensure(): Promise<JavaNavigationStatus> {
     if (this.disposed || this.stopping) {
-      return this.statusSnapshot()
+      return Promise.resolve(this.statusSnapshot())
+    }
+    if (this.ensurePromise) {
+      return this.ensurePromise
     }
     if (this.client || this.bootstrapPromise || this.permanentFailure) {
-      return this.statusSnapshot()
+      return Promise.resolve(this.statusSnapshot())
     }
-    if (!isDirectory(this.options.projectRoot)) {
+    const pending = this.startEnsure().finally(() => {
+      if (this.ensurePromise === pending) {
+        this.ensurePromise = null
+      }
+    })
+    this.ensurePromise = pending
+    return pending
+  }
+
+  private async startEnsure(): Promise<JavaNavigationStatus> {
+    if (!(await isDirectory(this.options.projectRoot))) {
       this.permanentFailure = 'invalid-project-root'
       return this.setStatus('unavailable', { reason: 'invalid-project-root' })
     }
@@ -100,46 +114,58 @@ export class JavaNavigationSession {
       this.permanentFailure = 'unsupported-host'
       return this.setStatus('unavailable', { reason: 'unsupported-host' })
     }
-    const jdtls = resolveJdtlsInstallation({
+    const jdtls = await resolveJdtlsInstallation({
       appPath: this.options.appPath,
       userData: this.options.userData,
       isPackaged: this.options.isPackaged,
       ...(this.options.resourcesPath ? { resourcesPath: this.options.resourcesPath } : {})
     })
+    if (this.disposed || this.stopping) {
+      return this.statusSnapshot()
+    }
     if (!jdtls) {
       this.permanentFailure = 'jdtls-not-found'
       return this.setStatus('unavailable', { reason: 'jdtls-not-found' })
     }
     const jdk = this.options.isPackaged
-      ? resolveBundledJava21Runtime({
+      ? await resolveBundledJava21Runtime({
           appPath: this.options.appPath,
           userData: this.options.userData,
           isPackaged: true,
           ...(this.options.resourcesPath ? { resourcesPath: this.options.resourcesPath } : {})
         })
-      : resolveJdkInstallation(21, {
+      : await resolveJdkInstallation(21, {
           envVariables: ['ORCA_JDTLS_JAVA_HOME', 'ORCA_JAVA_HOME_21'],
           allowNewer: true
         })
+    if (this.disposed || this.stopping) {
+      return this.statusSnapshot()
+    }
     if (!jdk) {
       this.permanentFailure = 'java-21-not-found'
       return this.setStatus('unavailable', { reason: 'java-21-not-found' })
     }
-    const projectJdk = resolveJdkInstallation(17, {
+    const projectJdk = await resolveJdkInstallation(17, {
       envVariables: ['ORCA_JAVA17_HOME'],
       allowNewer: false
     })
+    if (this.disposed || this.stopping) {
+      return this.statusSnapshot()
+    }
     this.jdtls = jdtls
     this.jdk = jdk
     this.settings = buildJdtlsSettings(jdk, projectJdk)
     try {
-      mkdirSync(this.options.dataDir, { recursive: true })
+      await mkdir(this.options.dataDir, { recursive: true })
     } catch (error) {
       this.permanentFailure = 'data-dir-failed'
       return this.setStatus('unavailable', {
         reason: 'data-dir-failed',
         detail: error instanceof Error ? error.message : undefined
       })
+    }
+    if (this.disposed || this.stopping) {
+      return this.statusSnapshot()
     }
     this.idleReset()
     this.setStatus('starting', { reason: 'spawning' })

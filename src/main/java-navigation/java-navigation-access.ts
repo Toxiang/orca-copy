@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import path from 'node:path'
 import type {
   JavaCallHierarchyPrepareRequest,
@@ -63,11 +62,11 @@ function deny(
   }
 }
 
-export function resolveCanonicalDirectory(
+export async function resolveCanonicalDirectory(
   parsed: ParsedSession,
   deps: Pick<JavaNavigationAccessDeps, 'workspaces'>,
   options: { requireTrustedWorkspace: boolean }
-): { canonicalRoot: string } | { access: JavaNavigationAccessDenied } {
+): Promise<{ canonicalRoot: string } | { access: JavaNavigationAccessDenied }> {
   if (!parsed.hostSupported) {
     return {
       access: deny(parsed, {
@@ -77,16 +76,7 @@ export function resolveCanonicalDirectory(
       })
     }
   }
-  if (!existsSync(parsed.normalizedRoot)) {
-    return {
-      access: deny(parsed, {
-        state: 'unavailable',
-        reason: 'invalid-project-root',
-        projectRoot: parsed.normalizedRoot
-      })
-    }
-  }
-  const canonicalRoot = canonicalizeExistingDirectory(parsed.normalizedRoot)
+  const canonicalRoot = await canonicalizeExistingDirectory(parsed.normalizedRoot)
   if (!canonicalRoot) {
     return {
       access: deny(parsed, {
@@ -98,7 +88,7 @@ export function resolveCanonicalDirectory(
   }
   if (
     options.requireTrustedWorkspace &&
-    !isTrustedLocalWorkspace(deps.workspaces, parsed.worktreeId, canonicalRoot)
+    !(await isTrustedLocalWorkspace(deps.workspaces, parsed.worktreeId, canonicalRoot))
   ) {
     return {
       access: deny(
@@ -115,16 +105,18 @@ export function resolveCanonicalDirectory(
   return { canonicalRoot }
 }
 
-export function resolveJavaNavigationAccess(
+export async function resolveJavaNavigationAccess(
   parsed: ParsedSession,
   deps: JavaNavigationAccessDeps
-): JavaNavigationAccess {
-  const resolved = resolveCanonicalDirectory(parsed, deps, { requireTrustedWorkspace: true })
+): Promise<JavaNavigationAccess> {
+  const resolved = await resolveCanonicalDirectory(parsed, deps, {
+    requireTrustedWorkspace: true
+  })
   if ('access' in resolved) {
     return resolved.access
   }
   const { canonicalRoot } = resolved
-  if (!deps.authorizations.isAuthorized(canonicalRoot)) {
+  if (!(await deps.authorizations.isAuthorized(canonicalRoot))) {
     return {
       usable: false,
       parsed,
@@ -141,11 +133,12 @@ export function resolveJavaNavigationAccess(
   return { usable: true, parsed, canonicalRoot, authorized: true }
 }
 
-export function buildAuthorizedQuery(
+export async function buildAuthorizedQuery(
   draft: ParsedJavaNavigationQuery,
   access: Extract<JavaNavigationAccess, { usable: true }>
-): { request: JavaNavigationQueryRequest } | { status: JavaNavigationStatus } {
-  const canonicalFile = canonicalizeExistingFile(draft.filePath) ?? path.resolve(draft.filePath)
+): Promise<{ request: JavaNavigationQueryRequest } | { status: JavaNavigationStatus }> {
+  const canonicalFile =
+    (await canonicalizeExistingFile(draft.filePath)) ?? path.resolve(draft.filePath)
   if (!isStrictlyInsideCanonicalRoot(access.canonicalRoot, canonicalFile)) {
     return {
       status: {
@@ -175,11 +168,12 @@ export function buildAuthorizedQuery(
   }
 }
 
-export function buildAuthorizedCallHierarchyPrepare(
+export async function buildAuthorizedCallHierarchyPrepare(
   draft: ParsedJavaCallHierarchyPrepare,
   access: Extract<JavaNavigationAccess, { usable: true }>
-): { request: JavaCallHierarchyPrepareRequest } | { status: JavaNavigationStatus } {
-  const canonicalFile = canonicalizeExistingFile(draft.filePath) ?? path.resolve(draft.filePath)
+): Promise<{ request: JavaCallHierarchyPrepareRequest } | { status: JavaNavigationStatus }> {
+  const canonicalFile =
+    (await canonicalizeExistingFile(draft.filePath)) ?? path.resolve(draft.filePath)
   if (!isStrictlyInsideCanonicalRoot(access.canonicalRoot, canonicalFile)) {
     return {
       status: {

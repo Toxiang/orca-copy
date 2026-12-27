@@ -3,6 +3,7 @@ import type {
   JavaCallHierarchyState
 } from './java-call-hierarchy-types'
 import type { JavaNavigationStatus } from '../../../../../shared/java-navigation/java-navigation-contract'
+import { translate } from '@/i18n/i18n'
 
 export type JavaCallHierarchyFailure = {
   state: JavaCallHierarchyPrepareState
@@ -21,20 +22,30 @@ export function javaCallHierarchyStatusFailure(
     if (status.reason === 'untrusted-workspace') {
       return {
         state: 'unavailable',
-        message: '当前工程已关闭或不受信任，调用层级不可用。',
+        message: translate(
+          'components.javaCallHierarchy.status.untrusted',
+          '当前工程已关闭或不受信任，调用层级不可用。'
+        ),
         reason: status.reason
       }
     }
     if (status.state === 'disabled') {
       return {
         state: 'disabled',
-        message: '此工程未启用 Java 语义导航，请先在状态栏启用后再运行调用层级。',
+        message: translate(
+          'components.javaCallHierarchy.status.disabled',
+          '此工程未启用 Java 语义导航，请先在状态栏启用后再运行调用层级。'
+        ),
         reason: status.reason
       }
     }
     return {
       state: 'unavailable',
-      message: `Java 语义导航不可用（${status.reason ?? status.state}）。`,
+      message: translate(
+        'components.javaCallHierarchy.status.unavailable',
+        'Java 语义导航不可用（{{detail}}）。',
+        { detail: status.reason ?? status.state }
+      ),
       reason: status.reason
     }
   }
@@ -43,8 +54,15 @@ export function javaCallHierarchyStatusFailure(
       state: 'unavailable',
       message:
         status.reason === 'untrusted-workspace'
-          ? '当前工程已关闭或不受信任，调用层级不可用。'
-          : `Java 语义导航不可用（${status.reason ?? status.state}）。`,
+          ? translate(
+              'components.javaCallHierarchy.status.untrusted',
+              '当前工程已关闭或不受信任，调用层级不可用。'
+            )
+          : translate(
+              'components.javaCallHierarchy.status.unavailable',
+              'Java 语义导航不可用（{{detail}}）。',
+              { detail: status.reason ?? status.state }
+            ),
       reason: status.reason
     }
   }
@@ -53,8 +71,17 @@ export function javaCallHierarchyStatusFailure(
       state: 'unavailable',
       message:
         status.reason === 'stopped'
-          ? '工程会话已停止，调用层级不可用。'
-          : `Java 语义服务尚未就绪（${status.state}${status.reason ? ` / ${status.reason}` : ''}）。`,
+          ? translate(
+              'components.javaCallHierarchy.status.stopped',
+              '工程会话已停止，调用层级不可用。'
+            )
+          : translate(
+              'components.javaCallHierarchy.status.notReady',
+              'Java 语义服务尚未就绪（{{detail}}）。',
+              {
+                detail: `${status.state}${status.reason ? ` / ${status.reason}` : ''}`
+              }
+            ),
       reason: status.reason
     }
   }

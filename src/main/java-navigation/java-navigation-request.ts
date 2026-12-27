@@ -8,7 +8,6 @@ import type {
 
 const MAX_DOCUMENT_BYTES = 2 * 1024 * 1024
 const MAX_IDENTIFIER_LENGTH = 240
-const QUERY_KINDS = new Set<JavaNavigationQueryKind>(['definition', 'implementation', 'references'])
 
 export type ParsedSession = JavaNavigationSessionArgs & {
   hostId: string
@@ -145,19 +144,23 @@ function parseDocumentFields(raw: unknown): ParsedDocumentFields {
   }
 }
 
+function parseQueryKind(value: unknown): JavaNavigationQueryKind {
+  if (value === 'definition' || value === 'implementation' || value === 'references') {
+    return value
+  }
+  throw new Error('Invalid navigation kind')
+}
+
 export function parseQueryRequest(raw: unknown): ParsedJavaNavigationQuery {
   const session = parseSessionArgs(raw)
   const fields = parseDocumentFields(raw)
   if (!isRecord(raw)) {
     throw new Error('Invalid Java navigation query')
   }
-  if (typeof raw.kind !== 'string' || !QUERY_KINDS.has(raw.kind as JavaNavigationQueryKind)) {
-    throw new Error('Invalid navigation kind')
-  }
   return {
     session,
     ...fields,
-    kind: raw.kind as JavaNavigationQueryKind,
+    kind: parseQueryKind(raw.kind),
     includeDeclaration: raw.includeDeclaration === true
   }
 }

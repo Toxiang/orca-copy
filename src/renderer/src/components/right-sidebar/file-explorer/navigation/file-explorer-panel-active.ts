@@ -1,3 +1,5 @@
+import { useAppStoreFields } from '@/store/use-app-store-keys'
+
 /** Where the active workspace's FileExplorer is hosted: left Project panel or right sidebar. */
 export function selectFileExplorerPanelActive(state: {
   activeView?: string
@@ -19,5 +21,12 @@ export function selectFileExplorerPanelActive(state: {
     state.leftSidebarView !== 'project' &&
     state.rightSidebarOpen &&
     state.rightSidebarTab === 'explorer'
+  )
+}
+
+export function useFileExplorerPanelActive(): boolean {
+  return useAppStoreFields(
+    ['activeView', 'leftSidebarView', 'sidebarOpen', 'rightSidebarOpen', 'rightSidebarTab'],
+    selectFileExplorerPanelActive
   )
 }

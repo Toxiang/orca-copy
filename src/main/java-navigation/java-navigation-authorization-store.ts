@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 export type JavaNavigationAuthorizationEntry = {
@@ -17,6 +17,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export class JavaNavigationAuthorizationStore {
   private readonly filePath: string
+  private writeQueue: Promise<void> = Promise.resolve()
 
   constructor(userData: string) {
     this.filePath = path.join(userData, 'java-navigation', 'authorizations.json')
@@ -27,10 +28,10 @@ export class JavaNavigationAuthorizationStore {
     return process.platform === 'win32' ? resolved.toLowerCase() : resolved
   }
 
-  private readEntries(): JavaNavigationAuthorizationEntry[] {
+  private async readEntries(): Promise<JavaNavigationAuthorizationEntry[]> {
     let parsed: unknown
     try {
-      parsed = JSON.parse(readFileSync(this.filePath, 'utf8'))
+      parsed = JSON.parse(await readFile(this.filePath, 'utf8'))
     } catch {
       return []
     }
@@ -57,49 +58,62 @@ export class JavaNavigationAuthorizationStore {
     return entries
   }
 
-  private writeEntries(entries: JavaNavigationAuthorizationEntry[]): void {
-    mkdirSync(path.dirname(this.filePath), { recursive: true })
+  private async writeEntries(entries: JavaNavigationAuthorizationEntry[]): Promise<void> {
+    await mkdir(path.dirname(this.filePath), { recursive: true })
     const payload: StoredAuthorizationFile = { version: 1, projects: entries }
     const tempPath = `${this.filePath}.${process.pid}.${Date.now()}.tmp`
-    writeFileSync(tempPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
+    await writeFile(tempPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
     try {
-      renameSync(tempPath, this.filePath)
+      await rename(tempPath, this.filePath)
     } catch {
-      try {
-        unlinkSync(this.filePath)
-      } catch {}
-      renameSync(tempPath, this.filePath)
+      await unlink(this.filePath).catch(() => {})
+      await rename(tempPath, this.filePath)
     }
   }
 
-  isAuthorized(canonicalRoot: string): boolean {
+  private enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.writeQueue.then(operation, operation)
+    this.writeQueue = next.then(
+      () => undefined,
+      () => undefined
+    )
+    return next
+  }
+
+  async isAuthorized(canonicalRoot: string): Promise<boolean> {
     const key = this.rootKey(canonicalRoot)
-    return this.readEntries().some((entry) => this.rootKey(entry.root) === key)
+    const entries = await this.readEntries()
+    return entries.some((entry) => this.rootKey(entry.root) === key)
   }
 
-  listAuthorizedRoots(): string[] {
-    return this.readEntries().map((entry) => entry.root)
+  async listAuthorizedRoots(): Promise<string[]> {
+    const entries = await this.readEntries()
+    return entries.map((entry) => entry.root)
   }
 
-  setAuthorized(canonicalRoot: string, authorized: boolean): void {
-    const root = path.resolve(canonicalRoot)
-    const key = this.rootKey(root)
-    const entries = this.readEntries().filter((entry) => this.rootKey(entry.root) !== key)
-    if (authorized) {
-      entries.push({ root, authorizedAt: new Date().toISOString() })
-    }
-    this.writeEntries(entries)
+  async setAuthorized(canonicalRoot: string, authorized: boolean): Promise<void> {
+    await this.enqueueMutation(async () => {
+      const root = path.resolve(canonicalRoot)
+      const key = this.rootKey(root)
+      const entries = (await this.readEntries()).filter((entry) => this.rootKey(entry.root) !== key)
+      if (authorized) {
+        entries.push({ root, authorizedAt: new Date().toISOString() })
+      }
+      await this.writeEntries(entries)
+    })
   }
 
-  removeAuthorized(canonicalRoots: readonly string[]): void {
+  async removeAuthorized(canonicalRoots: readonly string[]): Promise<void> {
     if (canonicalRoots.length === 0) {
       return
     }
-    const keys = new Set(canonicalRoots.map((root) => this.rootKey(root)))
-    const current = this.readEntries()
-    const remaining = current.filter((entry) => !keys.has(this.rootKey(entry.root)))
-    if (remaining.length !== current.length) {
-      this.writeEntries(remaining)
-    }
+    await this.enqueueMutation(async () => {
+      const keys = new Set(canonicalRoots.map((root) => this.rootKey(root)))
+      const current = await this.readEntries()
+      const remaining = current.filter((entry) => !keys.has(this.rootKey(entry.root)))
+      if (remaining.length !== current.length) {
+        await this.writeEntries(remaining)
+      }
+    })
   }
 }

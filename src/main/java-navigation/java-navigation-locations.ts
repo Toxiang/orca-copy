@@ -41,13 +41,14 @@ export function parseJavaNavigationRange(value: unknown): JavaNavigationRange | 
   return { start, end }
 }
 
-export function buildJavaNavigationLocation(
+export async function buildJavaNavigationLocation(
   projectRoot: string,
   filePath: string,
   range: JavaNavigationRange
-): JavaNavigationLocation | null {
-  const canonicalRoot = canonicalizeExistingDirectory(projectRoot) ?? path.resolve(projectRoot)
-  const canonicalFile = canonicalizeExistingFile(filePath)
+): Promise<JavaNavigationLocation | null> {
+  const canonicalRoot =
+    (await canonicalizeExistingDirectory(projectRoot)) ?? path.resolve(projectRoot)
+  const canonicalFile = await canonicalizeExistingFile(filePath)
   if (!canonicalFile || !isStrictlyInsideCanonicalRoot(canonicalRoot, canonicalFile)) {
     return null
   }
@@ -58,17 +59,18 @@ export function buildJavaNavigationLocation(
   }
 }
 
-export function normalizeJavaNavigationLocations(
+export async function normalizeJavaNavigationLocations(
   projectRoot: string,
   raw: unknown
-): {
+): Promise<{
   locations: JavaNavigationLocation[]
   externalTargetsSkipped?: number
-} {
+}> {
   if (!Array.isArray(raw)) {
     return { locations: [] }
   }
-  const canonicalRoot = canonicalizeExistingDirectory(projectRoot) ?? path.resolve(projectRoot)
+  const canonicalRoot =
+    (await canonicalizeExistingDirectory(projectRoot)) ?? path.resolve(projectRoot)
   const locations: JavaNavigationLocation[] = []
   const seen = new Set<string>()
   let externalTargetsSkipped = 0
@@ -93,7 +95,7 @@ export function normalizeJavaNavigationLocations(
       externalTargetsSkipped += 1
       continue
     }
-    const canonicalFile = canonicalizeExistingFile(rawFilePath)
+    const canonicalFile = await canonicalizeExistingFile(rawFilePath)
     if (!canonicalFile || !isStrictlyInsideCanonicalRoot(canonicalRoot, canonicalFile)) {
       externalTargetsSkipped += 1
       continue

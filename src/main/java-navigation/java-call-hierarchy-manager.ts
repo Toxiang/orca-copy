@@ -29,14 +29,14 @@ export class JavaCallHierarchyManager {
 
   async prepare(raw: unknown): Promise<JavaCallHierarchyPrepareResult> {
     const draft = parseCallHierarchyPrepareRequest(raw)
-    const access = resolveJavaNavigationAccess(draft.session, this.deps)
+    const access = await resolveJavaNavigationAccess(draft.session, this.deps)
     if (!access.usable) {
       if (access.canonicalRoot) {
         await this.pool.stopRoot(access.canonicalRoot)
       }
       return { status: access.status, roots: [] }
     }
-    const built = buildAuthorizedCallHierarchyPrepare(draft, access)
+    const built = await buildAuthorizedCallHierarchyPrepare(draft, access)
     if ('status' in built) {
       return { status: built.status, roots: [] }
     }
@@ -52,10 +52,10 @@ export class JavaCallHierarchyManager {
         roots: []
       }
     }
-    entry.session.ensure()
     this.pool.addPending(built.request.requestId, entry)
     let result: JavaCallHierarchyPrepareResult
     try {
+      await entry.session.ensure()
       result = await runJavaCallHierarchyPrepare(entry.session, entry.callHierarchy, built.request)
     } catch (error) {
       result = {
@@ -66,7 +66,7 @@ export class JavaCallHierarchyManager {
     } finally {
       this.pool.removePending(built.request.requestId, entry)
     }
-    const fresh = resolveJavaNavigationAccess(access.parsed, this.deps)
+    const fresh = await resolveJavaNavigationAccess(access.parsed, this.deps)
     if (fresh.usable && this.pool.isCurrent(entry)) {
       return { ...result, status: withAuthorization(result.status, true) }
     }
@@ -83,7 +83,7 @@ export class JavaCallHierarchyManager {
 
   async expand(raw: unknown): Promise<JavaCallHierarchyExpandResult> {
     const draft = parseCallHierarchyExpandRequest(raw)
-    const access = resolveJavaNavigationAccess(draft.session, this.deps)
+    const access = await resolveJavaNavigationAccess(draft.session, this.deps)
     if (!access.usable) {
       if (access.canonicalRoot) {
         await this.pool.stopRoot(access.canonicalRoot)
@@ -124,7 +124,7 @@ export class JavaCallHierarchyManager {
     } finally {
       this.pool.removePending(draft.requestId, entry)
     }
-    const fresh = resolveJavaNavigationAccess(access.parsed, this.deps)
+    const fresh = await resolveJavaNavigationAccess(access.parsed, this.deps)
     if (fresh.usable && this.pool.isCurrent(entry)) {
       return { ...result, status: withAuthorization(result.status, true) }
     }

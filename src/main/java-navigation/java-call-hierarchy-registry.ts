@@ -56,7 +56,7 @@ export class JavaCallHierarchyRegistry {
     this.identities.clear()
   }
 
-  private normalizeFields(raw: unknown): NormalizedItemFields | 'external' | null {
+  private async normalizeFields(raw: unknown): Promise<NormalizedItemFields | 'external' | null> {
     if (!isRecord(raw)) {
       return null
     }
@@ -86,7 +86,7 @@ export class JavaCallHierarchyRegistry {
     } catch {
       return 'external'
     }
-    const canonicalFile = canonicalizeExistingFile(rawFilePath)
+    const canonicalFile = await canonicalizeExistingFile(rawFilePath)
     if (!canonicalFile || !isStrictlyInsideCanonicalRoot(this.projectRoot, canonicalFile)) {
       return 'external'
     }
@@ -102,8 +102,10 @@ export class JavaCallHierarchyRegistry {
     }
   }
 
-  register(raw: unknown): { item: JavaCallHierarchyItem } | { external: true } | null {
-    const fields = this.normalizeFields(raw)
+  async register(
+    raw: unknown
+  ): Promise<{ item: JavaCallHierarchyItem } | { external: true } | null> {
+    const fields = await this.normalizeFields(raw)
     if (fields === 'external') {
       return { external: true }
     }
@@ -145,16 +147,16 @@ export class JavaCallHierarchyRegistry {
     return entry ? { raw: entry.raw, item: entry.item } : null
   }
 
-  normalizePrepare(raw: unknown): {
+  async normalizePrepare(raw: unknown): Promise<{
     roots: JavaCallHierarchyItem[]
     externalTargetsSkipped?: number
-  } {
+  }> {
     const list = Array.isArray(raw) ? raw : raw ? [raw] : []
     const roots: JavaCallHierarchyItem[] = []
     const seen = new Set<string>()
     let externalTargetsSkipped = 0
     for (const value of list) {
-      const registered = this.register(value)
+      const registered = await this.register(value)
       if (!registered) {
         continue
       }
@@ -170,16 +172,16 @@ export class JavaCallHierarchyRegistry {
     return externalTargetsSkipped > 0 ? { roots, externalTargetsSkipped } : { roots }
   }
 
-  normalizeCall(
+  async normalizeCall(
     rawCall: unknown,
     direction: JavaCallHierarchyDirection,
     sourceFilePath?: string
-  ): NormalizedCallResult {
+  ): Promise<NormalizedCallResult> {
     if (!isRecord(rawCall)) {
       return null
     }
     const targetRaw = direction === 'incoming' ? rawCall.from : rawCall.to
-    const registered = this.register(targetRaw)
+    const registered = await this.register(targetRaw)
     if (!registered) {
       return null
     }
@@ -198,7 +200,7 @@ export class JavaCallHierarchyRegistry {
       if (!range) {
         continue
       }
-      const location = buildJavaNavigationLocation(this.projectRoot, siteFile, range)
+      const location = await buildJavaNavigationLocation(this.projectRoot, siteFile, range)
       if (!location) {
         continue
       }

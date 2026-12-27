@@ -1,6 +1,7 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { spawnProcess } from '@orca/process-host'
 import { extractLspMessages, type JsonRpcMessage } from './jdtls-lsp-framing'
 import { terminateProcessTree } from './jdtls-process-tree'
 
@@ -85,12 +86,14 @@ export class JdtlsProcess {
       '-data',
       this.options.dataDir
     ]
-    const child = spawn(this.options.javaExecutable, args, {
+    const child = spawnProcess({
+      program: this.options.javaExecutable,
+      args,
       cwd: this.options.dataDir,
       env,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: 'pipe',
       detached: process.platform !== 'win32',
-      windowsHide: true
+      timeoutMs: null
     })
     this.child = child
     child.stdout.on('data', (chunk: Buffer) => this.handleStdout(chunk))
@@ -297,8 +300,8 @@ export class JdtlsProcess {
     }
     this.notify('exit', null)
     if (this.child && !this.exited) {
-      terminateProcessTree(this.child)
-      await Promise.race([this.exitPromise, delay(2000)])
+      const termination = terminateProcessTree(this.child)
+      await Promise.all([termination, Promise.race([this.exitPromise, delay(2000)])])
     }
     this.child = null
   }
@@ -310,6 +313,6 @@ export class JdtlsProcess {
     this.exiting = true
     this.write({ jsonrpc: '2.0', id: this.nextId++, method: 'shutdown', params: null })
     this.notify('exit', null)
-    terminateProcessTree(this.child)
+    void terminateProcessTree(this.child)
   }
 }

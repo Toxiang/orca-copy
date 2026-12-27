@@ -1,12 +1,11 @@
 import {
   LOCAL_EXECUTION_HOST_ID,
-  normalizeExecutionHostId,
-  type ExecutionHostId
+  normalizeExecutionHostId
 } from '../../shared/execution-host/execution-host'
 import type { RepoKind } from '../../shared/repository/repo-types'
 
 export type JavaNavigationWorkspaceRemovedEvent = {
-  hostId?: ExecutionHostId | string | null
+  hostId?: string | null
   repoId?: string
   repoPath?: string
   repoKind?: RepoKind
@@ -15,9 +14,7 @@ export type JavaNavigationWorkspaceRemovedEvent = {
   paths?: string[]
 }
 
-export function isLocalJavaNavigationRemovalHost(
-  hostId: ExecutionHostId | string | null | undefined
-): boolean {
+export function isLocalJavaNavigationRemovalHost(hostId: string | null | undefined): boolean {
   // Legacy local removal events omit hostId; explicit non-local or malformed hosts never own local sessions.
   if (hostId === undefined || hostId === null) {
     return true

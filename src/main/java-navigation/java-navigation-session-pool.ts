@@ -127,12 +127,14 @@ export class JavaNavigationSessionPool {
     return promise
   }
 
-  private eventMatches(
+  private async eventMatches(
     event: JavaNavigationWorkspaceRemovedEvent
-  ): Map<string, JavaNavigationSessionEntry> {
+  ): Promise<Map<string, JavaNavigationSessionEntry>> {
     const pathKeys = new Set(
-      (event.paths ?? []).map((item) =>
-        comparableLocalPath(canonicalizeExistingDirectory(item) ?? path.resolve(item))
+      await Promise.all(
+        (event.paths ?? []).map(async (item) =>
+          comparableLocalPath((await canonicalizeExistingDirectory(item)) ?? path.resolve(item))
+        )
       )
     )
     const worktreeIds = new Set(event.worktreeIds ?? [])
@@ -155,8 +157,9 @@ export class JavaNavigationSessionPool {
     return matches
   }
 
-  matchingCanonicalRoots(event: JavaNavigationWorkspaceRemovedEvent): string[] {
-    return [...new Set([...this.eventMatches(event).values()].map((entry) => entry.canonicalRoot))]
+  async matchingCanonicalRoots(event: JavaNavigationWorkspaceRemovedEvent): Promise<string[]> {
+    const matches = await this.eventMatches(event)
+    return [...new Set([...matches.values()].map((entry) => entry.canonicalRoot))]
   }
 
   async stopRoot(canonicalRoot: string): Promise<void> {
@@ -174,7 +177,7 @@ export class JavaNavigationSessionPool {
   }
 
   async stopMatching(event: JavaNavigationWorkspaceRemovedEvent): Promise<void> {
-    const matches = this.eventMatches(event)
+    const matches = await this.eventMatches(event)
     await Promise.all([...matches].map(([key, entry]) => this.stopTracked(key, entry)))
   }
 

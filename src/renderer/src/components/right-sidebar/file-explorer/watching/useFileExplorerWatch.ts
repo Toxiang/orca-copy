@@ -18,7 +18,7 @@ import type { FileExplorerTreeOwner } from '../tree/file-explorer-worktree-snaps
 import type { InlineInput } from '../mutations/file-explorer-inline-input-row'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { selectFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
+import { useFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
 import type { FileExplorerCoverageDebtLedger } from './file-explorer-coverage-debt'
 import { bindFileExplorerWatch } from './bind-file-explorer-watch'
 import { useWindowsDriveFocusRefresh } from './file-explorer-windows-drive-focus-refresh'
@@ -105,7 +105,7 @@ export function useFileExplorerWatch({
   const watchConnectionId = useAppStore((s) =>
     getFileExplorerWatchConnectionId(s, activeWorktreeId, operationOwner)
   )
-  const rightSidebarOpen = useAppStore(selectFileExplorerPanelActive)
+  const rightSidebarOpen = useFileExplorerPanelActive()
   const followSymlinks = useAppStoreKey(
     'settings',
     (settings) => settings?.followSymlinkedDirectories ?? false

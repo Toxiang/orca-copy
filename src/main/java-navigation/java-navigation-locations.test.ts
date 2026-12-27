@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 describe('normalizeJavaNavigationLocations realpath filter', () => {
-  it('keeps real in-root targets and drops a root-local junction pointing outside', () => {
+  it('keeps real in-root targets and drops a root-local junction pointing outside', async () => {
     const root = createRoot()
     const project = path.join(root, 'project')
     const outside = path.join(root, 'outside')
@@ -40,7 +40,7 @@ describe('normalizeJavaNavigationLocations realpath filter', () => {
     const linkDir = path.join(project, 'linked')
     symlinkSync(outside, linkDir, process.platform === 'win32' ? 'junction' : 'dir')
 
-    const result = normalizeJavaNavigationLocations(project, [
+    const result = await normalizeJavaNavigationLocations(project, [
       { uri: pathToFileURL(insideFile).toString(), range: range(0, 0) },
       {
         uri: pathToFileURL(path.join(linkDir, 'Outside.java')).toString(),

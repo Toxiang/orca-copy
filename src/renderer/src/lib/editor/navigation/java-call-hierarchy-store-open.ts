@@ -1,4 +1,5 @@
 import type * as Monaco from 'monaco-editor'
+import { translate } from '@/i18n/i18n'
 import { resolveModelNavContext } from './monaco-navigation-context'
 import {
   isJavaSemanticContext,
@@ -48,7 +49,10 @@ export function openJavaCallHierarchy(input: {
     emitJavaCallHierarchy({
       ...base,
       prepareState: 'unavailable',
-      message: '桌面 Java 导航 API 不可用。',
+      message: translate(
+        'components.javaCallHierarchy.errors.desktopApiUnavailable',
+        '桌面 Java 导航 API 不可用。'
+      ),
       reason: 'desktop-api-unavailable'
     })
     return
@@ -91,7 +95,10 @@ export function openJavaCallHierarchy(input: {
       ) {
         failJavaCallHierarchyPanel(
           'unavailable',
-          '文档在请求期间已变更，请重新运行调用层级。',
+          translate(
+            'components.javaCallHierarchy.errors.documentChanged',
+            '文档在请求期间已变更，请重新运行调用层级。'
+          ),
           'document-changed'
         )
         return
@@ -105,7 +112,10 @@ export function openJavaCallHierarchy(input: {
       ) {
         failJavaCallHierarchyPanel(
           'unavailable',
-          '编辑器上下文已变更，请重新运行调用层级。',
+          translate(
+            'components.javaCallHierarchy.errors.contextChanged',
+            '编辑器上下文已变更，请重新运行调用层级。'
+          ),
           'context-changed'
         )
         return
@@ -118,7 +128,10 @@ export function openJavaCallHierarchy(input: {
       if (result.cancelled) {
         failJavaCallHierarchyPanel(
           'unavailable',
-          '调用层级请求已取消，请重新运行。',
+          translate(
+            'components.javaCallHierarchy.errors.cancelled',
+            '调用层级请求已取消，请重新运行。'
+          ),
           'cancelled',
           result.status
         )
@@ -128,7 +141,7 @@ export function openJavaCallHierarchy(input: {
         emitJavaCallHierarchy({
           ...getJavaCallHierarchySnapshot(),
           prepareState: 'empty',
-          message: '当前位置没有可用的调用层级。',
+          message: translate('components.javaCallHierarchy.empty', '当前位置没有可用的调用层级。'),
           reason: undefined,
           rootItems: [],
           rootIds: [],
@@ -170,7 +183,16 @@ export function openJavaCallHierarchy(input: {
       }
       failJavaCallHierarchyPanel(
         'unavailable',
-        `调用层级请求失败：${error instanceof Error ? error.message : 'unknown'}`,
+        translate(
+          'components.javaCallHierarchy.errors.requestFailed',
+          '调用层级请求失败：{{detail}}',
+          {
+            detail:
+              error instanceof Error
+                ? error.message
+                : translate('components.javaCallHierarchy.errors.unknown', 'unknown')
+          }
+        ),
         'ipc-error'
       )
     })

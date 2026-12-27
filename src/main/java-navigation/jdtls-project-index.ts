@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const SKIPPED_SEARCH_DIRS = new Set([
@@ -26,15 +26,15 @@ function classSymbolFromText(text: string, fileName: string): string | null {
   return stem || null
 }
 
-export function findProjectJavaSymbol(root: string): string | null {
+export async function findProjectJavaSymbol(root: string): Promise<string | null> {
   let visited = 0
-  const walk = (dir: string, depth: number): string | null => {
+  const walk = async (dir: string, depth: number): Promise<string | null> => {
     if (depth > 9 || visited > 400) {
       return null
     }
     let entries
     try {
-      entries = readdirSync(dir, { withFileTypes: true })
+      entries = await readdir(dir, { withFileTypes: true })
     } catch {
       return null
     }
@@ -45,7 +45,7 @@ export function findProjectJavaSymbol(root: string): string | null {
         if (SKIPPED_SEARCH_DIRS.has(entryName)) {
           continue
         }
-        const found = walk(entryPath, depth + 1)
+        const found = await walk(entryPath, depth + 1)
         if (found) {
           return found
         }
@@ -57,15 +57,13 @@ export function findProjectJavaSymbol(root: string): string | null {
       visited += 1
       try {
         const found = classSymbolFromText(
-          readFileSync(entryPath, 'utf8').slice(0, 128 * 1024),
+          (await readFile(entryPath, 'utf8')).slice(0, 128 * 1024),
           entryName
         )
         if (found) {
           return found
         }
-      } catch {
-        // Ignore unreadable files while probing the project index.
-      }
+      } catch {}
     }
     return null
   }

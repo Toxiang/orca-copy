@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 describe('JavaNavigationAuthorizationStore', () => {
-  it('is closed by default and persists only explicit canonical roots', () => {
+  it('is closed by default and persists only explicit canonical roots', async () => {
     const userData = createUserData()
     const project = path.join(userData, 'workspace', 'java-project')
     const sibling = path.join(userData, 'workspace', 'other-project')
@@ -27,40 +27,40 @@ describe('JavaNavigationAuthorizationStore', () => {
     mkdirSync(sibling, { recursive: true })
     const store = new JavaNavigationAuthorizationStore(userData)
 
-    expect(store.isAuthorized(project)).toBe(false)
-    expect(store.isAuthorized(sibling)).toBe(false)
+    expect(await store.isAuthorized(project)).toBe(false)
+    expect(await store.isAuthorized(sibling)).toBe(false)
 
-    store.setAuthorized(project, true)
+    await store.setAuthorized(project, true)
 
     const authFile = path.join(userData, 'java-navigation', 'authorizations.json')
     expect(existsSync(authFile)).toBe(true)
     expect(existsSync(path.join(project, 'authorizations.json'))).toBe(false)
-    expect(new JavaNavigationAuthorizationStore(userData).isAuthorized(project)).toBe(true)
-    expect(store.isAuthorized(sibling)).toBe(false)
-    expect(store.isAuthorized(path.dirname(project))).toBe(false)
+    expect(await new JavaNavigationAuthorizationStore(userData).isAuthorized(project)).toBe(true)
+    expect(await store.isAuthorized(sibling)).toBe(false)
+    expect(await store.isAuthorized(path.dirname(project))).toBe(false)
   })
 
-  it('revokes exactly one root and treats corrupt profile records as closed', () => {
+  it('revokes exactly one root and treats corrupt profile records as closed', async () => {
     const userData = createUserData()
     const first = path.join(userData, 'first')
     const second = path.join(userData, 'second')
     mkdirSync(first, { recursive: true })
     mkdirSync(second, { recursive: true })
     const store = new JavaNavigationAuthorizationStore(userData)
-    store.setAuthorized(first, true)
-    store.setAuthorized(second, true)
+    await store.setAuthorized(first, true)
+    await store.setAuthorized(second, true)
 
-    store.setAuthorized(first, false)
+    await store.setAuthorized(first, false)
     const reloaded = new JavaNavigationAuthorizationStore(userData)
-    expect(reloaded.isAuthorized(first)).toBe(false)
-    expect(reloaded.isAuthorized(second)).toBe(true)
+    expect(await reloaded.isAuthorized(first)).toBe(false)
+    expect(await reloaded.isAuthorized(second)).toBe(true)
 
     writeFileSync(
       path.join(userData, 'java-navigation', 'authorizations.json'),
       '{bad json',
       'utf8'
     )
-    expect(reloaded.isAuthorized(second)).toBe(false)
+    expect(await reloaded.isAuthorized(second)).toBe(false)
     expect(
       readFileSync(path.join(userData, 'java-navigation', 'authorizations.json'), 'utf8')
     ).toContain('bad json')

@@ -6,6 +6,18 @@ export type JsonRpcMessage = {
   error?: { code?: unknown; message?: unknown }
 }
 
+function isJsonRpcMessage(value: unknown): value is JsonRpcMessage {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const id = Reflect.get(value, 'id')
+  const method = Reflect.get(value, 'method')
+  if (id !== undefined && typeof id !== 'number' && typeof id !== 'string') {
+    return false
+  }
+  return method === undefined || typeof method === 'string'
+}
+
 export function extractLspMessages(buffer: Buffer): {
   messages: JsonRpcMessage[]
   rest: Buffer
@@ -31,7 +43,10 @@ export function extractLspMessages(buffer: Buffer): {
     const body = buffer.subarray(bodyStart, bodyStart + length).toString('utf8')
     offset = bodyStart + length
     try {
-      messages.push(JSON.parse(body) as JsonRpcMessage)
+      const parsed: unknown = JSON.parse(body)
+      if (isJsonRpcMessage(parsed)) {
+        messages.push(parsed)
+      }
     } catch {
       // Skip malformed frames rather than poisoning the stdio buffer.
     }

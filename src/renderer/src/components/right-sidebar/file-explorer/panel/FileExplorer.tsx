@@ -23,7 +23,7 @@ import {
   getListeningFileExplorerWorktreePath,
   getVisibleFileExplorerWorktreePath
 } from '../navigation/file-explorer-reset'
-import { selectFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
+import { useFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
 import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
@@ -81,7 +81,7 @@ function FileExplorerFiles(): React.JSX.Element {
   )
   const collapseAllDirs = appStoreActions.collapseAllDirs
   const activeFileId = useAppStoreKey('activeFileId')
-  const rightSidebarOpen = useAppStore(selectFileExplorerPanelActive)
+  const rightSidebarOpen = useFileExplorerPanelActive()
   const showDotfiles = useAppStoreKey('showDotfilesByWorktree', (showDotfilesByWorktree) =>
     activeWorktreeId ? (showDotfilesByWorktree[activeWorktreeId] ?? true) : true
   )

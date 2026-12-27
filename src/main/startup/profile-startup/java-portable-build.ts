@@ -1,12 +1,7 @@
-import { existsSync } from 'node:fs'
 import { join, win32 } from 'node:path'
 
 export function isJavaPortableBuild(): boolean {
-  return (
-    process.platform === 'win32' &&
-    Boolean(process.resourcesPath) &&
-    existsSync(join(process.resourcesPath, 'java-navigation', 'provenance.json'))
-  )
+  return process.platform === 'win32' && process.env.ORCA_CUSTOM_PORTABLE === '1'
 }
 
 export function getJavaPortableDaemonRoot(userDataPath: string): string | null {

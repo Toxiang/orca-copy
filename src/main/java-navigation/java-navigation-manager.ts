@@ -74,7 +74,7 @@ export class JavaNavigationManager {
 
   async ensure(raw: unknown): Promise<JavaNavigationStatus> {
     const parsed = parseSessionArgs(raw)
-    const access = resolveJavaNavigationAccess(parsed, this.deps)
+    const access = await resolveJavaNavigationAccess(parsed, this.deps)
     if (!access.usable) {
       if (access.canonicalRoot) {
         await this.pool.stopRoot(access.canonicalRoot)
@@ -83,13 +83,13 @@ export class JavaNavigationManager {
     }
     const entry = this.pool.acquire(access, true)
     return entry
-      ? withAuthorization(entry.session.ensure(), true)
+      ? withAuthorization(await entry.session.ensure(), true)
       : this.idleAuthorizedStatus(access.canonicalRoot)
   }
 
   async status(raw: unknown): Promise<JavaNavigationStatus> {
     const parsed = parseSessionArgs(raw)
-    const access = resolveJavaNavigationAccess(parsed, this.deps)
+    const access = await resolveJavaNavigationAccess(parsed, this.deps)
     if (!access.usable) {
       if (access.canonicalRoot) {
         await this.pool.stopRoot(access.canonicalRoot)
@@ -107,7 +107,7 @@ export class JavaNavigationManager {
     entry: JavaNavigationSessionEntry,
     raw: JavaNavigationQueryResult
   ): Promise<JavaNavigationQueryResult> {
-    const fresh = resolveJavaNavigationAccess(access.parsed, this.deps)
+    const fresh = await resolveJavaNavigationAccess(access.parsed, this.deps)
     if (fresh.usable && this.pool.isCurrent(entry)) {
       return { ...raw, status: withAuthorization(raw.status, true) }
     }
@@ -124,14 +124,14 @@ export class JavaNavigationManager {
 
   async query(raw: unknown): Promise<JavaNavigationQueryResult> {
     const draft = parseQueryRequest(raw)
-    const access = resolveJavaNavigationAccess(draft.session, this.deps)
+    const access = await resolveJavaNavigationAccess(draft.session, this.deps)
     if (!access.usable) {
       if (access.canonicalRoot) {
         await this.pool.stopRoot(access.canonicalRoot)
       }
       return { status: access.status, locations: [] }
     }
-    const built = buildAuthorizedQuery(draft, access)
+    const built = await buildAuthorizedQuery(draft, access)
     if ('status' in built) {
       return { status: built.status, locations: [] }
     }
@@ -140,10 +140,10 @@ export class JavaNavigationManager {
       return { status: this.idleAuthorizedStatus(access.canonicalRoot), locations: [] }
     }
     const request: JavaNavigationQueryRequest = built.request
-    entry.session.ensure()
     this.pool.addPending(request.requestId, entry)
     let result: JavaNavigationQueryResult
     try {
+      await entry.session.ensure()
       result = await entry.session.query(request)
     } catch (error) {
       result = {
@@ -164,7 +164,7 @@ export class JavaNavigationManager {
 
   async stop(raw: unknown): Promise<JavaNavigationStatus> {
     const parsed = parseSessionArgs(raw)
-    const resolved = resolveCanonicalDirectory(parsed, this.deps, {
+    const resolved = await resolveCanonicalDirectory(parsed, this.deps, {
       requireTrustedWorkspace: false
     })
     if ('access' in resolved) {
@@ -176,22 +176,23 @@ export class JavaNavigationManager {
       state: 'idle',
       reason: 'stopped',
       projectRoot: canonicalRoot,
-      authorized: this.authorizations.isAuthorized(canonicalRoot)
+      authorized: await this.authorizations.isAuthorized(canonicalRoot)
     }
   }
 
   async setAuthorization(raw: unknown): Promise<JavaNavigationStatus> {
     const parsed = parseAuthorizationRequest(raw)
-    const resolved = resolveCanonicalDirectory(parsed.session, this.deps, {
+    const resolved = await resolveCanonicalDirectory(parsed.session, this.deps, {
       requireTrustedWorkspace: parsed.authorized
     })
     if ('access' in resolved) {
       return resolved.access.status
     }
     const { canonicalRoot } = resolved
-    this.authorizations.setAuthorized(canonicalRoot, parsed.authorized)
     if (!parsed.authorized) {
-      await this.pool.stopRoot(canonicalRoot)
+      const stopping = this.pool.stopRoot(canonicalRoot)
+      await this.authorizations.setAuthorized(canonicalRoot, false)
+      await stopping
       return {
         state: 'disabled',
         reason: 'revoked',
@@ -199,6 +200,7 @@ export class JavaNavigationManager {
         authorized: false
       }
     }
+    await this.authorizations.setAuthorized(canonicalRoot, true)
     const access: JavaNavigationAccess & { usable: true } = {
       usable: true,
       parsed: parsed.session,

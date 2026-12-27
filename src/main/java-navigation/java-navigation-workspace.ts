@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs'
+import { readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
   getRepoExecutionHostId,
@@ -16,10 +16,10 @@ export type JavaNavigationWorkspaceCatalog = {
   getFolderWorkspace?: (id: string) => FolderWorkspace | undefined
 }
 
-function canonicalExistingPath(target: string, kind: 'dir' | 'file'): string | null {
+async function canonicalExistingPath(target: string, kind: 'dir' | 'file'): Promise<string | null> {
   try {
-    const canonical = realpathSync.native(target)
-    const stats = statSync(canonical)
+    const canonical = await realpath(target)
+    const stats = await stat(canonical)
     if (kind === 'dir' ? stats.isDirectory() : stats.isFile()) {
       return canonical
     }
@@ -27,11 +27,11 @@ function canonicalExistingPath(target: string, kind: 'dir' | 'file'): string | n
   return null
 }
 
-export function canonicalizeExistingDirectory(target: string): string | null {
+export function canonicalizeExistingDirectory(target: string): Promise<string | null> {
   return canonicalExistingPath(target, 'dir')
 }
 
-export function canonicalizeExistingFile(target: string): string | null {
+export function canonicalizeExistingFile(target: string): Promise<string | null> {
   return canonicalExistingPath(target, 'file')
 }
 
@@ -51,16 +51,16 @@ export function isStrictlyInsideCanonicalRoot(root: string, target: string): boo
 
 type GitMarker = { dir: string; isFile: boolean }
 
-function readGitMarker(worktreeRoot: string): GitMarker | null {
+async function readGitMarker(worktreeRoot: string): Promise<GitMarker | null> {
   const dotGit = path.join(worktreeRoot, '.git')
   let stats
   try {
-    stats = statSync(dotGit)
+    stats = await stat(dotGit)
   } catch {
     return null
   }
   if (stats.isDirectory()) {
-    const dir = canonicalizeExistingDirectory(dotGit)
+    const dir = await canonicalizeExistingDirectory(dotGit)
     return dir ? { dir, isFile: false } : null
   }
   if (!stats.isFile()) {
@@ -68,7 +68,7 @@ function readGitMarker(worktreeRoot: string): GitMarker | null {
   }
   let content: string
   try {
-    content = readFileSync(dotGit, 'utf8')
+    content = await readFile(dotGit, 'utf8')
   } catch {
     return null
   }
@@ -76,12 +76,12 @@ function readGitMarker(worktreeRoot: string): GitMarker | null {
   if (!match) {
     return null
   }
-  const dir = canonicalizeExistingDirectory(path.resolve(worktreeRoot, match[1].trim()))
+  const dir = await canonicalizeExistingDirectory(path.resolve(worktreeRoot, match[1].trim()))
   return dir ? { dir, isFile: true } : null
 }
 
-function resolveCommonGitDir(repoRoot: string): string | null {
-  const marker = readGitMarker(repoRoot)
+async function resolveCommonGitDir(repoRoot: string): Promise<string | null> {
+  const marker = await readGitMarker(repoRoot)
   if (!marker) {
     return null
   }
@@ -89,9 +89,9 @@ function resolveCommonGitDir(repoRoot: string): string | null {
     return marker.dir
   }
   try {
-    const common = readFileSync(path.join(marker.dir, 'commondir'), 'utf8').trim()
+    const common = (await readFile(path.join(marker.dir, 'commondir'), 'utf8')).trim()
     if (common) {
-      const dir = canonicalizeExistingDirectory(path.resolve(marker.dir, common))
+      const dir = await canonicalizeExistingDirectory(path.resolve(marker.dir, common))
       if (dir) {
         return dir
       }
@@ -100,16 +100,19 @@ function resolveCommonGitDir(repoRoot: string): string | null {
   return marker.dir
 }
 
-export function isLinkedGitWorktreeOfRepo(repoRoot: string, projectRoot: string): boolean {
-  const commonDir = resolveCommonGitDir(repoRoot)
+export async function isLinkedGitWorktreeOfRepo(
+  repoRoot: string,
+  projectRoot: string
+): Promise<boolean> {
+  const commonDir = await resolveCommonGitDir(repoRoot)
   if (!commonDir) {
     return false
   }
-  const worktreesDir = canonicalizeExistingDirectory(path.join(commonDir, 'worktrees'))
+  const worktreesDir = await canonicalizeExistingDirectory(path.join(commonDir, 'worktrees'))
   if (!worktreesDir) {
     return false
   }
-  const marker = readGitMarker(projectRoot)
+  const marker = await readGitMarker(projectRoot)
   if (!marker || !marker.isFile) {
     return false
   }
@@ -124,7 +127,7 @@ export function isLinkedGitWorktreeOfRepo(repoRoot: string, projectRoot: string)
   }
   let backPointer: string
   try {
-    backPointer = readFileSync(path.join(marker.dir, 'gitdir'), 'utf8').trim()
+    backPointer = (await readFile(path.join(marker.dir, 'gitdir'), 'utf8')).trim()
   } catch {
     return false
   }
@@ -136,8 +139,8 @@ export function isLinkedGitWorktreeOfRepo(repoRoot: string, projectRoot: string)
   if (samePath(backPath, expectedDotGit)) {
     return true
   }
-  const backCanonical = canonicalizeExistingFile(backPath)
-  const expectedCanonical = canonicalizeExistingFile(expectedDotGit)
+  const backCanonical = await canonicalizeExistingFile(backPath)
+  const expectedCanonical = await canonicalizeExistingFile(expectedDotGit)
   return Boolean(backCanonical && expectedCanonical && samePath(backCanonical, expectedCanonical))
 }
 
@@ -156,15 +159,15 @@ function localCatalogEntries(catalog: JavaNavigationWorkspaceCatalog): {
   return { repos, folders }
 }
 
-export function isTrustedLocalWorkspace(
+export async function isTrustedLocalWorkspace(
   catalog: JavaNavigationWorkspaceCatalog,
   worktreeId: string,
   canonicalRoot: string
-): boolean {
+): Promise<boolean> {
   const { repos, folders } = localCatalogEntries(catalog)
   const parsedWorktree = splitWorktreeIdForFilesystem(worktreeId)
   const parsedRoot = parsedWorktree
-    ? canonicalizeExistingDirectory(parsedWorktree.worktreePath)
+    ? await canonicalizeExistingDirectory(parsedWorktree.worktreePath)
     : null
 
   if (parsedWorktree && parsedRoot && samePath(parsedRoot, canonicalRoot)) {
@@ -175,7 +178,7 @@ export function isTrustedLocalWorkspace(
       ) {
         continue
       }
-      const repoRoot = canonicalizeExistingDirectory(repo.path)
+      const repoRoot = await canonicalizeExistingDirectory(repo.path)
       if (!repoRoot) {
         continue
       }
@@ -185,7 +188,10 @@ export function isTrustedLocalWorkspace(
         }
         continue
       }
-      if (samePath(repoRoot, canonicalRoot) || isLinkedGitWorktreeOfRepo(repoRoot, canonicalRoot)) {
+      if (
+        samePath(repoRoot, canonicalRoot) ||
+        (await isLinkedGitWorktreeOfRepo(repoRoot, canonicalRoot))
+      ) {
         return true
       }
     }
@@ -209,7 +215,7 @@ export function isTrustedLocalWorkspace(
     if (!folderIds.has(folder.id) || getRepoExecutionHostId(folder) !== LOCAL_EXECUTION_HOST_ID) {
       continue
     }
-    const folderRoot = canonicalizeExistingDirectory(folder.folderPath)
+    const folderRoot = await canonicalizeExistingDirectory(folder.folderPath)
     if (folderRoot && samePath(folderRoot, canonicalRoot)) {
       return true
     }
@@ -217,16 +223,16 @@ export function isTrustedLocalWorkspace(
   return false
 }
 
-export function isRegisteredLocalProjectRoot(
+export async function isRegisteredLocalProjectRoot(
   catalog: JavaNavigationWorkspaceCatalog,
   canonicalRoot: string
-): boolean {
+): Promise<boolean> {
   const { repos, folders } = localCatalogEntries(catalog)
   for (const repo of repos) {
     if (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID) {
       continue
     }
-    const repoRoot = canonicalizeExistingDirectory(repo.path)
+    const repoRoot = await canonicalizeExistingDirectory(repo.path)
     if (repoRoot && samePath(repoRoot, canonicalRoot)) {
       return true
     }
@@ -235,7 +241,7 @@ export function isRegisteredLocalProjectRoot(
     if (getRepoExecutionHostId(folder) !== LOCAL_EXECUTION_HOST_ID) {
       continue
     }
-    const folderRoot = canonicalizeExistingDirectory(folder.folderPath)
+    const folderRoot = await canonicalizeExistingDirectory(folder.folderPath)
     if (folderRoot && samePath(folderRoot, canonicalRoot)) {
       return true
     }

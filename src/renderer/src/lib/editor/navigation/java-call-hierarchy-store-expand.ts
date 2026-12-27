@@ -1,4 +1,5 @@
 import type { JavaCallHierarchyDirection } from '../../../../../shared/java-navigation/java-navigation-contract'
+import { translate } from '@/i18n/i18n'
 import { javaNavigationApi } from './java-semantic-query'
 import { javaCallHierarchyStatusFailure } from './java-call-hierarchy-status'
 import {
@@ -48,7 +49,10 @@ export async function requestJavaCallHierarchyExpand(
         loading: false,
         loaded: true,
         expanded: true,
-        error: 'desktop-api-unavailable'
+        error: translate(
+          'components.javaCallHierarchy.errors.desktopApiUnavailable',
+          '桌面 Java 导航 API 不可用。'
+        )
       })
     })
     return
@@ -92,7 +96,10 @@ export async function requestJavaCallHierarchyExpand(
     if (result.cancelled) {
       failJavaCallHierarchyPanel(
         'unavailable',
-        '调用层级请求已取消，请重新运行。',
+        translate(
+          'components.javaCallHierarchy.errors.cancelled',
+          '调用层级请求已取消，请重新运行。'
+        ),
         'cancelled',
         result.status
       )
@@ -149,7 +156,10 @@ export async function requestJavaCallHierarchyExpand(
         loading: false,
         loaded: true,
         expanded: true,
-        error: error instanceof Error ? error.message : 'call hierarchy expand failed'
+        error:
+          error instanceof Error
+            ? error.message
+            : translate('components.javaCallHierarchy.errors.expandFailed', '调用层级展开失败。')
       })
     })
   }

@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe('bundled JDT LS resolution', () => {
-  it('resolves packaged JDT LS only from resources/java-navigation and ignores environment/dev fallbacks', () => {
+  it('resolves packaged JDT LS only from resources/java-navigation and ignores environment/dev fallbacks', async () => {
     const root = createRoot()
     const resources = path.join(root, 'resources')
     const bundled = path.join(resources, 'java-navigation', 'jdtls')
@@ -43,12 +43,14 @@ describe('bundled JDT LS resolution', () => {
       isPackaged: true
     }
 
-    const resolved = resolveJdtlsInstallation(options)
+    const resolved = await resolveJdtlsInstallation(options)
     expect(resolved?.home).toBe(bundled)
     expect(resolved?.serviceVersion).toBe('1.58.0.202604151538')
-    expect(resolveJdtlsInstallation({ ...options, resourcesPath: resources })?.home).toBe(bundled)
+    expect((await resolveJdtlsInstallation({ ...options, resourcesPath: resources }))?.home).toBe(
+      bundled
+    )
 
     rmSync(bundled, { recursive: true, force: true })
-    expect(resolveJdtlsInstallation(options)).toBeNull()
+    expect(await resolveJdtlsInstallation(options)).toBeNull()
   })
 })

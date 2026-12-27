@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ArrowDownToLine, ArrowUpFromLine, Braces, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useJavaNavigationUiState } from '@/lib/editor/navigation/java-navigation-status'
 import {
@@ -14,6 +15,7 @@ import {
 import { JavaCallHierarchyTreeNode } from './JavaCallHierarchyTreeNode'
 
 export function JavaCallHierarchyPanel(): React.JSX.Element | null {
+  const t = useTranslate()
   const state = useJavaCallHierarchyState()
   const navigationUi = useJavaNavigationUiState()
   const activeWorktreeId = useAppStoreKey('activeWorktreeId', (id) => id)
@@ -38,11 +40,14 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
       : null
   const ready = state.prepareState === 'ready'
   const root = state.rootItems[0]
-  const directionLabel = state.direction === 'incoming' ? '调用者' : '被调用者'
+  const directionLabel =
+    state.direction === 'incoming'
+      ? t('components.javaCallHierarchy.callers', '调用者')
+      : t('components.javaCallHierarchy.callees', '被调用者')
 
   return (
     <section
-      aria-label="Java 调用层级"
+      aria-label={t('components.javaCallHierarchy.panelAriaLabel', 'Java 调用层级')}
       data-testid="java-call-hierarchy-panel"
       data-call-hierarchy-state={state.prepareState}
       data-call-hierarchy-direction={state.direction}
@@ -51,7 +56,9 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
       <header className="flex items-center gap-2 border-b border-border px-3 py-2">
         <Braces className="size-4 shrink-0 text-muted-foreground" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">调用层级</span>
+          <span className="truncate text-sm font-medium">
+            {t('components.javaCallHierarchy.title', '调用层级')}
+          </span>
           {root ? (
             <span className="truncate text-[11px] text-muted-foreground">
               {`${root.name}${root.detail ? ` · ${root.detail}` : ''}`}
@@ -63,7 +70,7 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
           variant="ghost-muted"
           size="xs-compact"
           data-testid="call-hierarchy-close"
-          aria-label="关闭调用层级"
+          aria-label={t('components.javaCallHierarchy.close', '关闭调用层级')}
           onClick={closeJavaCallHierarchy}
         >
           <X className="size-3" />
@@ -81,7 +88,7 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
           onClick={() => setJavaCallHierarchyDirection('incoming')}
         >
           <ArrowUpFromLine className="size-3" />
-          调用者
+          {t('components.javaCallHierarchy.callers', '调用者')}
         </Button>
         <Button
           type="button"
@@ -93,7 +100,7 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
           onClick={() => setJavaCallHierarchyDirection('outgoing')}
         >
           <ArrowDownToLine className="size-3" />
-          被调用者
+          {t('components.javaCallHierarchy.callees', '被调用者')}
         </Button>
         <span className="ml-auto truncate text-[11px] text-muted-foreground">{directionLabel}</span>
       </div>
@@ -108,7 +115,7 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
             className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground"
           >
             <Loader2 className="size-3 animate-spin" />
-            正在准备调用层级…
+            {t('components.javaCallHierarchy.loading', '正在准备调用层级…')}
           </div>
         ) : null}
         {state.prepareState === 'empty' ? (
@@ -116,7 +123,8 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
             data-testid="call-hierarchy-empty"
             className="px-2 py-3 text-xs text-muted-foreground"
           >
-            {state.message ?? '当前位置没有可用的调用层级。'}
+            {state.message ??
+              t('components.javaCallHierarchy.empty', '当前位置没有可用的调用层级。')}
           </div>
         ) : null}
         {state.prepareState === 'disabled' ||
@@ -130,12 +138,24 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
               state.prepareState === 'error' ? 'text-destructive' : 'text-muted-foreground'
             )}
           >
-            <span>{state.message ?? '调用层级不可用。'}</span>
-            {state.reason ? <span className="text-[11px]">{`原因：${state.reason}`}</span> : null}
+            <span>
+              {state.message ?? t('components.javaCallHierarchy.unavailable', '调用层级不可用。')}
+            </span>
+            {state.reason ? (
+              <span className="text-[11px]">
+                {t('components.javaCallHierarchy.reason', '原因：{{reason}}', {
+                  reason: state.reason
+                })}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {ready && context ? (
-          <div role="tree" aria-label="调用层级树" data-testid="call-hierarchy-tree">
+          <div
+            role="tree"
+            aria-label={t('components.javaCallHierarchy.treeLabel', '调用层级树')}
+            data-testid="call-hierarchy-tree"
+          >
             {state.rootIds.map((rootId) =>
               state.nodesById[rootId] ? (
                 <JavaCallHierarchyTreeNode
@@ -154,9 +174,20 @@ export function JavaCallHierarchyPanel(): React.JSX.Element | null {
 
       <footer className="flex flex-col gap-0.5 border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
         {(state.externalTargetsSkipped ?? 0) > 0 ? (
-          <span>{`已跳过 ${state.externalTargetsSkipped} 个工作区外目标`}</span>
+          <span>
+            {t(
+              'components.javaCallHierarchy.externalTargetsSkipped',
+              '已跳过 {{count}} 个工作区外目标',
+              { count: state.externalTargetsSkipped }
+            )}
+          </span>
         ) : null}
-        <span>点击名称定位声明，点击调用点定位到调用行；Alt+← 返回。</span>
+        <span>
+          {t(
+            'components.javaCallHierarchy.footerHint',
+            '点击名称定位声明，点击调用点定位到调用行；Alt+← 返回。'
+          )}
+        </span>
       </footer>
     </section>
   )

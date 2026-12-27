@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
-import { selectFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
+import { useFileExplorerPanelActive } from '../navigation/file-explorer-panel-active'
 import type React from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
@@ -62,7 +62,7 @@ export function useFileExplorerKeys(opts: {
   activeWorktreeId: string | null
   pathOwner: LocalPathOpenOwner
 }): void {
-  const explorerPanelActive = useAppStore(selectFileExplorerPanelActive)
+  const explorerPanelActive = useFileExplorerPanelActive()
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const keybindings = useAppStoreKey('keybindings')
 

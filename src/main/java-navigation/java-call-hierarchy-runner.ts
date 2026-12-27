@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import type {
   JavaCallHierarchyCall,
@@ -18,10 +18,10 @@ const REQUEST_TIMEOUT_MS = 30000
 const MAX_SYNC_FILES = 32
 const MAX_SYNC_FILE_BYTES = 2 * 1024 * 1024
 
-function syncMissingCallHierarchyDocuments(
+async function syncMissingCallHierarchyDocuments(
   session: JavaNavigationQuerySession,
   items: readonly JavaCallHierarchyItem[]
-): boolean {
+): Promise<boolean> {
   const client = session.activeClient()
   if (!client) {
     return false
@@ -30,7 +30,10 @@ function syncMissingCallHierarchyDocuments(
   const seen = new Set<string>()
   let synced = 0
   for (const item of items) {
-    if (synced >= MAX_SYNC_FILES || seen.has(item.filePath)) {
+    if (synced >= MAX_SYNC_FILES) {
+      break
+    }
+    if (seen.has(item.filePath)) {
       continue
     }
     seen.add(item.filePath)
@@ -39,13 +42,13 @@ function syncMissingCallHierarchyDocuments(
       continue
     }
     try {
-      const stats = statSync(item.filePath)
+      const stats = await stat(item.filePath)
       if (!stats.isFile() || stats.size > MAX_SYNC_FILE_BYTES) {
         continue
       }
       syncJavaNavigationDocument(client, documents, {
         filePath: item.filePath,
-        documentText: readFileSync(item.filePath, 'utf8'),
+        documentText: await readFile(item.filePath, 'utf8'),
         documentVersion: 1
       })
       synced += 1
@@ -69,7 +72,7 @@ export async function runJavaCallHierarchyPrepare(
   if (session.isClosed()) {
     return { status: session.statusSnapshot(), roots: [], cancelled: true }
   }
-  session.ensure()
+  await session.ensure()
   const settled = await session.waitForSettled(READY_TIMEOUT_MS)
   if (session.consumeCancelled(request.requestId)) {
     return { status: session.statusSnapshot(), roots: [], cancelled: true }
@@ -96,10 +99,10 @@ export async function runJavaCallHierarchyPrepare(
       timeoutMs: REQUEST_TIMEOUT_MS,
       requestId: request.requestId
     })
-    let normalized = registry.normalizePrepare(raw)
+    let normalized = await registry.normalizePrepare(raw)
     if (
       normalized.roots.length > 0 &&
-      syncMissingCallHierarchyDocuments(session, normalized.roots)
+      (await syncMissingCallHierarchyDocuments(session, normalized.roots))
     ) {
       if (session.consumeCancelled(request.requestId)) {
         return { status: session.statusSnapshot(), roots: [], cancelled: true }
@@ -108,7 +111,7 @@ export async function runJavaCallHierarchyPrepare(
         timeoutMs: REQUEST_TIMEOUT_MS,
         requestId: request.requestId
       })
-      normalized = registry.normalizePrepare(refreshed)
+      normalized = await registry.normalizePrepare(refreshed)
     }
     return { status: session.statusSnapshot(), ...normalized }
   } catch (error) {
@@ -123,19 +126,19 @@ export async function runJavaCallHierarchyPrepare(
   }
 }
 
-function normalizeCallList(
+async function normalizeCallList(
   registry: JavaCallHierarchyRegistry,
   request: JavaCallHierarchyExpandRequest,
   cachedFilePath: string,
   source: unknown
-): { calls: JavaCallHierarchyCall[]; externalTargetsSkipped: number } {
+): Promise<{ calls: JavaCallHierarchyCall[]; externalTargetsSkipped: number }> {
   const calls: JavaCallHierarchyCall[] = []
   let externalTargetsSkipped = 0
   if (!Array.isArray(source)) {
     return { calls, externalTargetsSkipped }
   }
   for (const rawCall of source) {
-    const normalized = registry.normalizeCall(rawCall, request.direction, cachedFilePath)
+    const normalized = await registry.normalizeCall(rawCall, request.direction, cachedFilePath)
     if (!normalized) {
       continue
     }
@@ -159,7 +162,7 @@ export async function runJavaCallHierarchyExpand(
   if (session.consumeCancelled(request.requestId)) {
     return { status: session.statusSnapshot(), calls: [], cancelled: true }
   }
-  session.ensure()
+  await session.ensure()
   const settled = await session.waitForSettled(READY_TIMEOUT_MS)
   if (session.consumeCancelled(request.requestId)) {
     return { status: session.statusSnapshot(), calls: [], cancelled: true }
@@ -187,13 +190,13 @@ export async function runJavaCallHierarchyExpand(
       { item: cached.raw },
       { timeoutMs: REQUEST_TIMEOUT_MS, requestId: request.requestId }
     )
-    let normalized = normalizeCallList(registry, request, cached.item.filePath, raw)
+    let normalized = await normalizeCallList(registry, request, cached.item.filePath, raw)
     if (
       normalized.calls.length > 0 &&
-      syncMissingCallHierarchyDocuments(
+      (await syncMissingCallHierarchyDocuments(
         session,
         normalized.calls.map((call) => call.item)
-      )
+      ))
     ) {
       if (session.consumeCancelled(request.requestId)) {
         return { status: session.statusSnapshot(), calls: [], cancelled: true }
@@ -203,7 +206,7 @@ export async function runJavaCallHierarchyExpand(
         { item: cached.raw },
         { timeoutMs: REQUEST_TIMEOUT_MS, requestId: request.requestId }
       )
-      normalized = normalizeCallList(registry, request, cached.item.filePath, refreshed)
+      normalized = await normalizeCallList(registry, request, cached.item.filePath, refreshed)
     }
     const { calls, externalTargetsSkipped } = normalized
     return {

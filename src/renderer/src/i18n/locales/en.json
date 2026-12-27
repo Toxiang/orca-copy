@@ -27157,6 +27157,84 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
+    },
+    "javaCallHierarchy": {
+      "callers": "调用者",
+      "callees": "被调用者",
+      "panelAriaLabel": "Java 调用层级",
+      "title": "调用层级",
+      "close": "关闭调用层级",
+      "loading": "正在准备调用层级…",
+      "empty": "当前位置没有可用的调用层级。",
+      "unavailable": "调用层级不可用。",
+      "reason": "原因：{{reason}}",
+      "treeLabel": "调用层级树",
+      "externalTargetsSkipped": "已跳过 {{count}} 个工作区外目标",
+      "footerHint": "点击名称定位声明，点击调用点定位到调用行；Alt+← 返回。",
+      "collapse": "收起",
+      "expand": "展开",
+      "recursiveStopped": "递归调用，已停止展开",
+      "jumpToCallSite": "跳转到调用点 {{path}}",
+      "callSite": "调用点",
+      "noCallers": "没有调用者",
+      "noCallees": "没有被调用者",
+      "command": "调用层级",
+      "status": {
+        "untrusted": "当前工程已关闭或不受信任，调用层级不可用。",
+        "disabled": "此工程未启用 Java 语义导航，请先在状态栏启用后再运行调用层级。",
+        "unavailable": "Java 语义导航不可用（{{detail}}）。",
+        "stopped": "工程会话已停止，调用层级不可用。",
+        "notReady": "Java 语义服务尚未就绪（{{detail}}）。"
+      },
+      "errors": {
+        "desktopApiUnavailable": "桌面 Java 导航 API 不可用。",
+        "cancelled": "调用层级请求已取消，请重新运行。",
+        "expandFailed": "调用层级展开失败。",
+        "documentChanged": "文档在请求期间已变更，请重新运行调用层级。",
+        "contextChanged": "编辑器上下文已变更，请重新运行调用层级。",
+        "requestFailed": "调用层级请求失败：{{detail}}",
+        "unknown": "unknown"
+      }
+    },
+    "leftCommitSidebar": {
+      "sourceControl": "Source Control"
+    },
+    "javaNavigation": {
+      "enabledToast": "已为此工程启用 Java 语义导航；仅对当前本地工程生效。",
+      "disabledToast": "已停用此工程的 Java 语义导航，已停止服务并回退到语法搜索。",
+      "toggleFailed": "Java 语义导航授权操作失败：{{detail}}",
+      "unknownError": "unknown",
+      "querySummary": {
+        "semantic": " · 语义{{kind}} {{count}}",
+        "syntax": " · 语法回退{{kind}} {{count}}",
+        "unavailable": " · {{kind}}不可用"
+      },
+      "blocked": {
+        "noWorkspace": "当前编辑器未关联本地工作区。",
+        "untrustedWorkspace": "当前工程不在 Orca 的本地工作区列表中，无法启用 Java 语义导航。",
+        "unsupportedHost": "Java 语义导航仅支持本地工作区，远程主机暂未支持。",
+        "invalidRoot": "工程目录不存在或无法访问。"
+      },
+      "trigger": {
+        "disabled": "Java 语义：{{state}} · 配置",
+        "active": "Java 语义：{{state}}{{summary}}"
+      },
+      "authorized": "此工程已授权",
+      "defaultClosed": "默认关闭",
+      "configureHint": "默认关闭，点击配置",
+      "currentStatusUnauthorized": "当前状态：{{state}}（未授权）",
+      "currentStatus": "当前状态：{{state}}",
+      "ariaLabel": "Java 语义导航：{{state}}，{{authorization}}",
+      "settingsTitle": "Java 语义导航设置",
+      "title": "Java 语义导航",
+      "reason": "原因：{{reason}}",
+      "jdtlsVersion": "JDT LS {{version}}",
+      "serviceJdk": "服务 JDK {{version}}",
+      "description": "启用后，Orca 会为此本地工程启动 Eclipse JDT LS，并可能导入或执行工程构建配置（Maven / Gradle、编译与索引）。授权只保存在当前 Orca 配置（profile）中，不写入项目文件； 停用会立即停止该工程的服务，并回退到语法搜索。",
+      "projectRoot": "工程：{{root}}",
+      "processing": "处理中…",
+      "disableAction": "停用此工程的 Java 语义",
+      "enableAction": "为此工程启用 Java 语义"
     }
   },
   "dashboardPopout": {
@@ -35317,7 +35395,10 @@
     "branchName": "Branch name",
     "invalidBranchName": "This branch name is invalid. Choose a different name.",
     "createBranchFailed": "Orca couldn't create the branch. Check this repository in a terminal, then try again.",
-    "openDiff": "Open diff"
+    "openDiff": "Open diff",
+    "showDetails": "显示提交详情",
+    "hideDetails": "收起提交详情",
+    "details": "详情"
   },
   "macosUpdateRequirement": {
     "title": "Orca updates now need macOS {{macos}}",
@@ -36247,5 +36328,32 @@
     "noticeSettingsLink": "Settings › Agents",
     "turnOff": "Turn off",
     "gotIt": "Got it"
+  },
+  "editorPreview": {
+    "explorer": {
+      "movedToLeft": "文件树已移至左侧「项目」面板",
+      "openLeftProject": "打开左侧项目面板"
+    },
+    "commit": {
+      "movedToLeft": "提交视图已在左侧「提交」面板中打开",
+      "openLeft": "打开左侧提交视图",
+      "scopeTitle": "待提交范围",
+      "stagedCount": "{{count}} 个已暂存",
+      "scopeHint": "只提交已暂存更改；未暂存和未跟踪内容会保留在工作区。",
+      "emptyScopeHint": "暂存更改后才能提交。",
+      "notIncluded": "{{count}} 个未暂存/未跟踪更改不会提交",
+      "partial": "部分暂存：同一文件还有未暂存内容",
+      "conflicts": "{{count}} 个冲突未解决，提交已禁用",
+      "gitLog": "Git 日志"
+    },
+    "leftSidebar": {
+      "loadingFiles": "加载文件树…",
+      "project": "项目",
+      "workspaces": "工作区",
+      "commit": "提交"
+    },
+    "tabBar": {
+      "filesGroup": "文件"
+    }
   }
 }

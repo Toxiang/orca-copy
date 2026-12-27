@@ -55,7 +55,7 @@ async function waitForProjectIndexed(
   projectRoot: string,
   isCanceled: () => boolean
 ): Promise<void> {
-  const symbol = findProjectJavaSymbol(projectRoot)
+  const symbol = await findProjectJavaSymbol(projectRoot)
   if (!symbol) {
     await delay(1000)
     return

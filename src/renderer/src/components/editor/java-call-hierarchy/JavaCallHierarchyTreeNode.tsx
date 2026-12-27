@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
+import { useTranslate } from '@/i18n/use-translate'
 import type { JavaCallHierarchyDirection } from '../../../../../shared/java-navigation/java-navigation-contract'
 import { expandJavaCallHierarchyNode } from '@/lib/editor/navigation/java-call-hierarchy-store'
 import { openJavaCallHierarchyLocation } from '@/lib/editor/navigation/java-call-hierarchy-navigation'
@@ -25,6 +26,7 @@ export function JavaCallHierarchyTreeNode({
   context,
   depth
 }: Props): React.JSX.Element {
+  const t = useTranslate()
   const { item } = node
   const expandable = !node.cycle
   const emptyAfterExpand =
@@ -48,11 +50,11 @@ export function JavaCallHierarchyTreeNode({
           <Button
             type="button"
             variant="ghost-muted"
-            size="xs-tight"
+            size="icon-xs"
             data-testid="call-hierarchy-expand"
-            aria-label={`${node.expanded ? '收起' : '展开'} ${item.name}`}
+            aria-label={`${node.expanded ? t('components.javaCallHierarchy.collapse', '收起') : t('components.javaCallHierarchy.expand', '展开')} ${item.name}`}
             disabled={node.loading}
-            className="mt-0.5 size-5 shrink-0 p-0"
+            className="mt-0.5 shrink-0"
             onClick={() => expandJavaCallHierarchyNode(node.nodeId)}
           >
             {node.loading ? (
@@ -66,7 +68,7 @@ export function JavaCallHierarchyTreeNode({
         ) : (
           <span
             className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-[11px] text-muted-foreground"
-            title="递归调用，已停止展开"
+            title={t('components.javaCallHierarchy.recursiveStopped', '递归调用，已停止展开')}
           >
             ↻
           </span>
@@ -93,14 +95,16 @@ export function JavaCallHierarchyTreeNode({
               {`${baseName(item.relativePath)}:${item.selectionRange.start.line + 1}:${item.selectionRange.start.character + 1}`}
             </span>
             {node.cycle ? (
-              <span className="text-[11px] text-muted-foreground">递归调用，已停止展开</span>
+              <span className="text-[11px] text-muted-foreground">
+                {t('components.javaCallHierarchy.recursiveStopped', '递归调用，已停止展开')}
+              </span>
             ) : null}
           </div>
           {node.callSites.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1">
-              {node.callSites.slice(0, 5).map((site, index) => (
+              {node.callSites.slice(0, 5).map((site) => (
                 <button
-                  key={`${site.filePath}:${site.range.start.line}:${site.range.start.character}:${index}`}
+                  key={`${site.filePath}:${site.range.start.line}:${site.range.start.character}:${site.range.end.line}:${site.range.end.character}`}
                   type="button"
                   data-testid="call-hierarchy-callsite"
                   data-line={site.range.start.line + 1}
@@ -108,10 +112,12 @@ export function JavaCallHierarchyTreeNode({
                   className={cn(
                     'cursor-pointer rounded px-1 py-0.5 text-[11px] text-primary underline-offset-2 hover:underline'
                   )}
-                  title={`跳转到调用点 ${site.relativePath}`}
+                  title={t('components.javaCallHierarchy.jumpToCallSite', '跳转到调用点 {{path}}', {
+                    path: site.relativePath
+                  })}
                   onClick={() => openJavaCallHierarchyLocation(context, site)}
                 >
-                  {`调用点 ${baseName(site.relativePath)}:${site.range.start.line + 1}:${site.range.start.character + 1}`}
+                  {`${t('components.javaCallHierarchy.callSite', '调用点')} ${baseName(site.relativePath)}:${site.range.start.line + 1}:${site.range.start.character + 1}`}
                 </button>
               ))}
               {node.callSites.length > 5 ? (
@@ -131,7 +137,9 @@ export function JavaCallHierarchyTreeNode({
               data-testid="call-hierarchy-node-empty"
               className="text-[11px] text-muted-foreground"
             >
-              {direction === 'incoming' ? '没有调用者' : '没有被调用者'}
+              {direction === 'incoming'
+                ? t('components.javaCallHierarchy.noCallers', '没有调用者')
+                : t('components.javaCallHierarchy.noCallees', '没有被调用者')}
             </div>
           ) : null}
         </div>

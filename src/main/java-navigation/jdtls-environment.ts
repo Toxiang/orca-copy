@@ -1,6 +1,6 @@
-import fs from 'node:fs'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
-import { spawnSync } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 
 export type JdtlsInstallation = {
   home: string
@@ -29,17 +29,17 @@ type JdkResolutionOptions = {
   allowNewer: boolean
 }
 
-function isFile(filePath: string): boolean {
+async function isFile(filePath: string): Promise<boolean> {
   try {
-    return fs.statSync(filePath).isFile()
+    return (await stat(filePath)).isFile()
   } catch {
     return false
   }
 }
 
-function isDirectory(dirPath: string): boolean {
+async function isDirectory(dirPath: string): Promise<boolean> {
   try {
-    return fs.statSync(dirPath).isDirectory()
+    return (await stat(dirPath)).isDirectory()
   } catch {
     return false
   }
@@ -55,16 +55,16 @@ function configDirectoryName(): string {
   return process.arch === 'arm64' ? 'config_linux_arm' : 'config_linux'
 }
 
-function inspectJdtlsHome(home: string): JdtlsInstallation | null {
+async function inspectJdtlsHome(home: string): Promise<JdtlsInstallation | null> {
   const resolved = path.resolve(home)
   const pluginsDir = path.join(resolved, 'plugins')
   const configDir = path.join(resolved, configDirectoryName())
-  if (!isDirectory(pluginsDir) || !isDirectory(configDir)) {
+  if (!(await isDirectory(pluginsDir)) || !(await isDirectory(configDir))) {
     return null
   }
   let entries: string[]
   try {
-    entries = fs.readdirSync(pluginsDir)
+    entries = await readdir(pluginsDir)
   } catch {
     return null
   }
@@ -74,7 +74,7 @@ function inspectJdtlsHome(home: string): JdtlsInstallation | null {
     return null
   }
   const launcherJar = path.join(pluginsDir, launcher)
-  if (!isFile(launcherJar)) {
+  if (!(await isFile(launcherJar))) {
     return null
   }
   return {
@@ -95,26 +95,26 @@ export function javaNavigationResourcesRoot(options: JdtlsEnvironmentOptions): s
     : path.join(path.resolve(options.appPath), 'resources')
 }
 
-export function resolveBundledJdtlsInstallation(
+export async function resolveBundledJdtlsInstallation(
   options: JdtlsEnvironmentOptions
-): JdtlsInstallation | null {
+): Promise<JdtlsInstallation | null> {
   return inspectJdtlsHome(
     path.join(javaNavigationResourcesRoot(options), 'java-navigation', 'jdtls')
   )
 }
 
-export function resolveBundledJava21Runtime(
+export async function resolveBundledJava21Runtime(
   options: JdtlsEnvironmentOptions
-): JdkInstallation | null {
-  const jdk = probeJava(
+): Promise<JdkInstallation | null> {
+  const jdk = await probeJava(
     path.join(javaNavigationResourcesRoot(options), 'java-navigation', 'java21')
   )
   return jdk?.major === 21 ? jdk : null
 }
 
-export function resolveJdtlsInstallation(
+export async function resolveJdtlsInstallation(
   options: JdtlsEnvironmentOptions
-): JdtlsInstallation | null {
+): Promise<JdtlsInstallation | null> {
   if (options.isPackaged) {
     return resolveBundledJdtlsInstallation(options)
   }
@@ -129,7 +129,7 @@ export function resolveJdtlsInstallation(
     if (!candidate) {
       continue
     }
-    const installation = inspectJdtlsHome(candidate)
+    const installation = await inspectJdtlsHome(candidate)
     if (installation) {
       return installation
     }
@@ -137,9 +137,9 @@ export function resolveJdtlsInstallation(
   return null
 }
 
-function readReleaseVersion(javaHome: string): string | null {
+async function readReleaseVersion(javaHome: string): Promise<string | null> {
   try {
-    const release = fs.readFileSync(path.join(javaHome, 'release'), 'utf8')
+    const release = await readFile(path.join(javaHome, 'release'), 'utf8')
     const match = /^JAVA_VERSION="([^"]+)"/m.exec(release)
     return match?.[1] ?? null
   } catch {
@@ -166,22 +166,34 @@ function javaExecutableName(): string {
   return process.platform === 'win32' ? 'java.exe' : 'java'
 }
 
-function probeJava(javaHome: string): JdkInstallation | null {
+async function probeJava(javaHome: string): Promise<JdkInstallation | null> {
   const home = path.resolve(javaHome)
   const executable = path.join(home, 'bin', javaExecutableName())
-  if (!isFile(executable)) {
+  if (!(await isFile(executable))) {
     return null
   }
-  const releaseVersion = readReleaseVersion(home)
-  const result = spawnSync(executable, ['-version'], {
-    encoding: 'utf8',
-    timeout: 5000,
-    windowsHide: true
-  })
-  if (result.error) {
+  const releaseVersion = await readReleaseVersion(home)
+  let stdout: string
+  let stderr: string
+  try {
+    const result = await runProcess(
+      {
+        program: executable,
+        args: ['-version'],
+        timeoutMs: 5000,
+        maxOutputBytes: 64 * 1024
+      },
+      'tail'
+    )
+    if (result.timedOut) {
+      return null
+    }
+    stdout = result.stdout
+    stderr = result.stderr
+  } catch {
     return null
   }
-  const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
+  const output = `${stdout}\n${stderr}`
   const versionMatch = /version "([^"]+)"/.exec(output)
   const version = versionMatch?.[1] ?? releaseVersion
   const major = javaMajorVersion(version)
@@ -194,7 +206,7 @@ function probeJava(javaHome: string): JdkInstallation | null {
   return { home, executable, major, version }
 }
 
-function siblingJdkCandidates(requiredMajor: number): string[] {
+async function siblingJdkCandidates(requiredMajor: number): Promise<string[]> {
   const javaHome = process.env.JAVA_HOME
   if (!javaHome) {
     return []
@@ -202,7 +214,7 @@ function siblingJdkCandidates(requiredMajor: number): string[] {
   const parent = path.dirname(path.resolve(javaHome))
   let entries: string[]
   try {
-    entries = fs.readdirSync(parent)
+    entries = await readdir(parent)
   } catch {
     return []
   }
@@ -215,10 +227,10 @@ function siblingJdkCandidates(requiredMajor: number): string[] {
     .map((name) => path.join(parent, name))
 }
 
-export function resolveJdkInstallation(
+export async function resolveJdkInstallation(
   requiredMajor: number,
   options: JdkResolutionOptions
-): JdkInstallation | null {
+): Promise<JdkInstallation | null> {
   const candidates = new Set<string>()
   for (const envName of options.envVariables ?? []) {
     const value = process.env[envName]?.trim()
@@ -229,7 +241,7 @@ export function resolveJdkInstallation(
   if (process.env.JAVA_HOME?.trim()) {
     candidates.add(process.env.JAVA_HOME.trim())
   }
-  for (const candidate of siblingJdkCandidates(requiredMajor)) {
+  for (const candidate of await siblingJdkCandidates(requiredMajor)) {
     candidates.add(candidate)
   }
   const seen = new Set<string>()
@@ -240,7 +252,7 @@ export function resolveJdkInstallation(
       continue
     }
     seen.add(key)
-    const jdk = probeJava(resolved)
+    const jdk = await probeJava(resolved)
     if (!jdk) {
       continue
     }

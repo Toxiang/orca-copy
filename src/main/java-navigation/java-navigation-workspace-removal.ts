@@ -20,44 +20,44 @@ export type JavaNavigationWorkspaceRemovalDeps = {
   workspaces: JavaNavigationWorkspaceCatalog
 }
 
-function canonicalRemovalRoot(value: string): string {
-  return canonicalizeExistingDirectory(value) ?? path.resolve(value)
+async function canonicalRemovalRoot(value: string): Promise<string> {
+  return (await canonicalizeExistingDirectory(value)) ?? path.resolve(value)
 }
 
-function collectRemovalRoots(
+async function collectRemovalRoots(
   event: JavaNavigationWorkspaceRemovedEvent,
   deps: JavaNavigationWorkspaceRemovalDeps
-): string[] {
+): Promise<string[]> {
   const roots = new Set<string>()
-  const add = (value: string | undefined): void => {
+  const add = async (value: string | undefined): Promise<void> => {
     if (value) {
-      roots.add(canonicalRemovalRoot(value))
+      roots.add(await canonicalRemovalRoot(value))
     }
   }
   for (const item of event.paths ?? []) {
-    add(item)
+    await add(item)
   }
-  add(event.repoPath)
+  await add(event.repoPath)
   for (const worktreeId of event.worktreeIds ?? []) {
     const parsed = splitWorktreeIdForFilesystem(worktreeId)
     if (parsed) {
-      add(parsed.worktreePath)
+      await add(parsed.worktreePath)
     }
   }
-  for (const root of deps.pool.matchingCanonicalRoots(event)) {
-    add(root)
+  for (const root of await deps.pool.matchingCanonicalRoots(event)) {
+    await add(root)
   }
   if (event.repoRemoved && event.repoPath && event.repoKind !== 'folder') {
-    const repoRoot = canonicalRemovalRoot(event.repoPath)
-    for (const authorizedRoot of deps.authorizations.listAuthorizedRoots()) {
-      const canonicalAuthorized = canonicalRemovalRoot(authorizedRoot)
+    const repoRoot = await canonicalRemovalRoot(event.repoPath)
+    for (const authorizedRoot of await deps.authorizations.listAuthorizedRoots()) {
+      const canonicalAuthorized = await canonicalRemovalRoot(authorizedRoot)
       if (comparableLocalPath(canonicalAuthorized) === comparableLocalPath(repoRoot)) {
         roots.add(canonicalAuthorized)
         continue
       }
       if (
-        isLinkedGitWorktreeOfRepo(repoRoot, canonicalAuthorized) &&
-        !isRegisteredLocalProjectRoot(deps.workspaces, canonicalAuthorized)
+        (await isLinkedGitWorktreeOfRepo(repoRoot, canonicalAuthorized)) &&
+        !(await isRegisteredLocalProjectRoot(deps.workspaces, canonicalAuthorized))
       ) {
         roots.add(canonicalAuthorized)
       }
@@ -73,14 +73,15 @@ export async function applyJavaNavigationWorkspaceRemoval(
   if (!isLocalJavaNavigationRemovalHost(event.hostId)) {
     return
   }
-  const roots = collectRemovalRoots(event, deps)
+  const roots = await collectRemovalRoots(event, deps)
+  const stopping = deps.pool.stopMatching(event)
   let authorizationError: unknown
   try {
-    deps.authorizations.removeAuthorized(roots)
+    await deps.authorizations.removeAuthorized(roots)
   } catch (error) {
     authorizationError = error
   }
-  await deps.pool.stopMatching(event)
+  await stopping
   if (authorizationError) {
     throw authorizationError
   }

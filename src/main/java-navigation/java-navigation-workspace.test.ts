@@ -65,7 +65,7 @@ afterEach(() => {
 })
 
 describe('JavaNavigationWorkspace trust boundary', () => {
-  it('trusts registered roots, rejects nested subdirectories, and accepts linked worktree metadata', () => {
+  it('trusts registered roots, rejects nested subdirectories, and accepts linked worktree metadata', async () => {
     const root = createRoot()
     const repoRoot = path.join(root, 'repo')
     const nested = path.join(repoRoot, 'src', 'nested')
@@ -78,24 +78,24 @@ describe('JavaNavigationWorkspace trust boundary', () => {
     const adminDir = writeLinkedWorktreeMetadata(repoRoot, worktree)
     writeFileSync(path.join(fakeNestedGit, '.git'), `gitdir: ${adminDir}\n`, 'utf8')
 
-    const canonicalRepo = canonicalizeExistingDirectory(repoRoot)!
-    const canonicalWorktree = canonicalizeExistingDirectory(worktree)!
+    const canonicalRepo = (await canonicalizeExistingDirectory(repoRoot))!
+    const canonicalWorktree = (await canonicalizeExistingDirectory(worktree))!
     const catalogWithGit = catalog([repo('repo-git', repoRoot, 'git')])
 
-    expect(isTrustedLocalWorkspace(catalogWithGit, `repo-git::${repoRoot}`, canonicalRepo)).toBe(
-      true
-    )
-    expect(isTrustedLocalWorkspace(catalogWithGit, `repo-git::${nested}`, nested)).toBe(false)
     expect(
-      isTrustedLocalWorkspace(catalogWithGit, `repo-git::${fakeNestedGit}`, fakeNestedGit)
+      await isTrustedLocalWorkspace(catalogWithGit, `repo-git::${repoRoot}`, canonicalRepo)
+    ).toBe(true)
+    expect(await isTrustedLocalWorkspace(catalogWithGit, `repo-git::${nested}`, nested)).toBe(false)
+    expect(
+      await isTrustedLocalWorkspace(catalogWithGit, `repo-git::${fakeNestedGit}`, fakeNestedGit)
     ).toBe(false)
-    expect(isTrustedLocalWorkspace(catalogWithGit, `other::${outside}`, outside)).toBe(false)
+    expect(await isTrustedLocalWorkspace(catalogWithGit, `other::${outside}`, outside)).toBe(false)
     expect(
-      isTrustedLocalWorkspace(catalogWithGit, `repo-git::${worktree}`, canonicalWorktree)
+      await isTrustedLocalWorkspace(catalogWithGit, `repo-git::${worktree}`, canonicalWorktree)
     ).toBe(true)
   })
 
-  it('trusts folder repository/workspace roots exactly and rejects their children', () => {
+  it('trusts folder repository/workspace roots exactly and rejects their children', async () => {
     const root = createRoot()
     const folderRepoRoot = path.join(root, 'folder-repo')
     const folderRepoChild = path.join(folderRepoRoot, 'api')
@@ -107,27 +107,35 @@ describe('JavaNavigationWorkspace trust boundary', () => {
       [repo('repo-folder', folderRepoRoot, 'folder')],
       [folderWorkspace('folder-ws-1', folderWorkspaceRoot)]
     )
-    const canonicalRepo = canonicalizeExistingDirectory(folderRepoRoot)!
-    const canonicalFolder = canonicalizeExistingDirectory(folderWorkspaceRoot)!
+    const canonicalRepo = (await canonicalizeExistingDirectory(folderRepoRoot))!
+    const canonicalFolder = (await canonicalizeExistingDirectory(folderWorkspaceRoot))!
 
     expect(
-      isTrustedLocalWorkspace(catalogWithFolders, `repo-folder::${folderRepoRoot}`, canonicalRepo)
+      await isTrustedLocalWorkspace(
+        catalogWithFolders,
+        `repo-folder::${folderRepoRoot}`,
+        canonicalRepo
+      )
     ).toBe(true)
     expect(
-      isTrustedLocalWorkspace(
+      await isTrustedLocalWorkspace(
         catalogWithFolders,
         `repo-folder::${folderRepoChild}`,
         folderRepoChild
       )
     ).toBe(false)
-    expect(isTrustedLocalWorkspace(catalogWithFolders, 'folder-ws-1', canonicalFolder)).toBe(true)
+    expect(await isTrustedLocalWorkspace(catalogWithFolders, 'folder-ws-1', canonicalFolder)).toBe(
+      true
+    )
     expect(
-      isTrustedLocalWorkspace(
+      await isTrustedLocalWorkspace(
         catalogWithFolders,
         `folder-ws-1::${folderWorkspaceChild}`,
         folderWorkspaceChild
       )
     ).toBe(false)
-    expect(isTrustedLocalWorkspace(catalogWithFolders, 'folder-ws-1', canonicalRepo)).toBe(false)
+    expect(await isTrustedLocalWorkspace(catalogWithFolders, 'folder-ws-1', canonicalRepo)).toBe(
+      false
+    )
   })
 })

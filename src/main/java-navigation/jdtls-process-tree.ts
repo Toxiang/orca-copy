@@ -1,22 +1,15 @@
-import { spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { forceTerminateProcessTree } from '@orca/process-host/process-tree-termination'
 
-export function terminateProcessTree(child: ChildProcessWithoutNullStreams | null): void {
+export async function terminateProcessTree(
+  child: ChildProcessWithoutNullStreams | null
+): Promise<void> {
   if (!child || child.exitCode !== null) {
     return
   }
-  if (process.platform === 'win32' && child.pid) {
-    try {
-      spawnSync('taskkill.exe', ['/pid', String(child.pid), '/t', '/f'], {
-        windowsHide: true,
-        stdio: 'ignore',
-        timeout: 5000
-      })
-    } catch {}
-  } else if (child.pid) {
-    try {
-      process.kill(-child.pid, 'SIGKILL')
-    } catch {}
-  }
+  try {
+    await forceTerminateProcessTree(child)
+  } catch {}
   try {
     child.kill('SIGKILL')
   } catch {}

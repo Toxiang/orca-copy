@@ -89,12 +89,12 @@ describe('Java navigation project removal isolation', () => {
       getFolderWorkspace: (id) => folders.find((folder) => folder.id === id)
     }
     const authorizations = new JavaNavigationAuthorizationStore(userData)
-    const canonicalRepo = canonicalizeExistingDirectory(repoRoot)!
-    const canonicalLinked = canonicalizeExistingDirectory(linkedWorktree)!
-    const canonicalIndependent = canonicalizeExistingDirectory(independentRoot)!
-    const canonicalFolder = canonicalizeExistingDirectory(folderRoot)!
+    const canonicalRepo = (await canonicalizeExistingDirectory(repoRoot))!
+    const canonicalLinked = (await canonicalizeExistingDirectory(linkedWorktree))!
+    const canonicalIndependent = (await canonicalizeExistingDirectory(independentRoot))!
+    const canonicalFolder = (await canonicalizeExistingDirectory(folderRoot))!
     for (const target of [canonicalRepo, canonicalLinked, canonicalIndependent, canonicalFolder]) {
-      authorizations.setAuthorized(target, true)
+      await authorizations.setAuthorized(target, true)
     }
     const pool = new JavaNavigationSessionPool({
       appPath: root,
@@ -134,7 +134,7 @@ describe('Java navigation project removal isolation', () => {
     expect(pool.isCurrent(independentEntry)).toBe(true)
     expect(pool.isCurrent(folderEntry)).toBe(true)
     for (const target of [canonicalRepo, canonicalLinked, canonicalIndependent, canonicalFolder]) {
-      expect(authorizations.isAuthorized(target)).toBe(true)
+      expect(await authorizations.isAuthorized(target)).toBe(true)
     }
 
     await applyJavaNavigationWorkspaceRemoval({ ...repoRemoved, hostId: 'local' }, deps)
@@ -144,10 +144,10 @@ describe('Java navigation project removal isolation', () => {
     expect(repoEntry.session.isClosed()).toBe(true)
     expect(pool.isCurrent(independentEntry)).toBe(true)
     expect(pool.isCurrent(folderEntry)).toBe(true)
-    expect(authorizations.isAuthorized(canonicalRepo)).toBe(false)
-    expect(authorizations.isAuthorized(canonicalLinked)).toBe(false)
-    expect(authorizations.isAuthorized(canonicalIndependent)).toBe(true)
-    expect(authorizations.isAuthorized(canonicalFolder)).toBe(true)
+    expect(await authorizations.isAuthorized(canonicalRepo)).toBe(false)
+    expect(await authorizations.isAuthorized(canonicalLinked)).toBe(false)
+    expect(await authorizations.isAuthorized(canonicalIndependent)).toBe(true)
+    expect(await authorizations.isAuthorized(canonicalFolder)).toBe(true)
 
     await applyJavaNavigationWorkspaceRemoval(
       {
@@ -158,7 +158,7 @@ describe('Java navigation project removal isolation', () => {
       deps
     )
     expect(pool.isCurrent(folderEntry)).toBe(true)
-    expect(authorizations.isAuthorized(canonicalFolder)).toBe(true)
+    expect(await authorizations.isAuthorized(canonicalFolder)).toBe(true)
 
     await Promise.all([
       applyJavaNavigationWorkspaceRemoval(
@@ -171,8 +171,8 @@ describe('Java navigation project removal isolation', () => {
       )
     ])
     expect(pool.isCurrent(folderEntry)).toBe(false)
-    expect(authorizations.isAuthorized(canonicalFolder)).toBe(false)
-    expect(authorizations.isAuthorized(canonicalIndependent)).toBe(true)
+    expect(await authorizations.isAuthorized(canonicalFolder)).toBe(false)
+    expect(await authorizations.isAuthorized(canonicalIndependent)).toBe(true)
     expect(pool.isCurrent(independentEntry)).toBe(true)
     expect(isLocalJavaNavigationRemovalHost(undefined)).toBe(true)
     expect(isLocalJavaNavigationRemovalHost('ssh:build-box')).toBe(false)
@@ -183,9 +183,9 @@ describe('Java navigation project removal isolation', () => {
     const userData = path.join(root, 'userData')
     const projectRoot = path.join(root, 'project')
     mkdirSync(projectRoot, { recursive: true })
-    const canonicalProject = canonicalizeExistingDirectory(projectRoot)!
+    const canonicalProject = (await canonicalizeExistingDirectory(projectRoot))!
     const authorizations = new JavaNavigationAuthorizationStore(userData)
-    authorizations.setAuthorized(canonicalProject, true)
+    await authorizations.setAuthorized(canonicalProject, true)
     const pool = new JavaNavigationSessionPool({
       appPath: root,
       userData,
@@ -219,7 +219,7 @@ describe('Java navigation project removal isolation', () => {
     ).rejects.toThrow('disk full')
     expect(pool.isCurrent(entry)).toBe(false)
     expect(entry.session.isClosed()).toBe(true)
-    expect(authorizations.isAuthorized(canonicalProject)).toBe(true)
+    expect(await authorizations.isAuthorized(canonicalProject)).toBe(true)
   })
 
   it('filters removal events through the manager by real host and preserves independent project auth', async () => {
