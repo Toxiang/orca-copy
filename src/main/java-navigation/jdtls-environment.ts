@@ -21,6 +21,7 @@ type JdtlsEnvironmentOptions = {
   appPath: string
   userData: string
   isPackaged: boolean
+  resourcesPath?: string
 }
 
 type JdkResolutionOptions = {
@@ -85,23 +86,42 @@ function inspectJdtlsHome(home: string): JdtlsInstallation | null {
   }
 }
 
+export function javaNavigationResourcesRoot(options: JdtlsEnvironmentOptions): string {
+  if (options.resourcesPath?.trim()) {
+    return path.resolve(options.resourcesPath)
+  }
+  return options.isPackaged
+    ? path.resolve(options.appPath, '..')
+    : path.join(path.resolve(options.appPath), 'resources')
+}
+
+export function resolveBundledJdtlsInstallation(
+  options: JdtlsEnvironmentOptions
+): JdtlsInstallation | null {
+  return inspectJdtlsHome(
+    path.join(javaNavigationResourcesRoot(options), 'java-navigation', 'jdtls')
+  )
+}
+
+export function resolveBundledJava21Runtime(
+  options: JdtlsEnvironmentOptions
+): JdkInstallation | null {
+  const jdk = probeJava(
+    path.join(javaNavigationResourcesRoot(options), 'java-navigation', 'java21')
+  )
+  return jdk?.major === 21 ? jdk : null
+}
+
 export function resolveJdtlsInstallation(
   options: JdtlsEnvironmentOptions
 ): JdtlsInstallation | null {
+  if (options.isPackaged) {
+    return resolveBundledJdtlsInstallation(options)
+  }
   const candidates = [
     process.env.ORCA_JDTLS_HOME,
-    options.isPackaged
-      ? null
-      : path.resolve(
-          options.appPath,
-          '..',
-          '.agent-specs',
-          'java-navigation-probe',
-          'jdtls-1.58.0'
-        ),
-    options.isPackaged
-      ? null
-      : path.resolve(process.cwd(), '..', '.agent-specs', 'java-navigation-probe', 'jdtls-1.58.0'),
+    path.resolve(options.appPath, '..', '.agent-specs', 'java-navigation-probe', 'jdtls-1.58.0'),
+    path.resolve(process.cwd(), '..', '.agent-specs', 'java-navigation-probe', 'jdtls-1.58.0'),
     path.join(options.userData, 'java', 'jdtls'),
     path.join(options.appPath, 'resources', 'jdtls')
   ]

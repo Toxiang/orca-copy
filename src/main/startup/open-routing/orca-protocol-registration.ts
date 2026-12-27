@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../profile-startup/java-portable-build'
 import type { App } from 'electron'
 
 /**
@@ -9,7 +10,12 @@ export function registerOrcaProtocolClient(
   app: Pick<App, 'isPackaged' | 'isDefaultProtocolClient' | 'setAsDefaultProtocolClient'>,
   options: { platform: NodeJS.Platform; desktopLaunch: boolean }
 ): boolean {
-  if (options.platform !== 'win32' || !app.isPackaged || !options.desktopLaunch) {
+  if (
+    options.platform !== 'win32' ||
+    !app.isPackaged ||
+    !options.desktopLaunch ||
+    isJavaPortableBuild()
+  ) {
     return false
   }
   if (app.isDefaultProtocolClient('orca')) {

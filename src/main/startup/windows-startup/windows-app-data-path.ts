@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../profile-startup/java-portable-build'
 import { mkdirSync } from 'node:fs'
 import { win32 } from 'node:path'
 
@@ -47,6 +48,12 @@ export function ensureWindowsAppDataPath(
   }
   // Preserve userData already resolved from an explicit switch.
   if (host.commandLine.hasSwitch('user-data-dir')) {
+    return
+  }
+  if (isJavaPortableBuild()) {
+    const localAppData = env.LOCALAPPDATA?.trim()
+    const root = localAppData && win32.isAbsolute(localAppData) ? localAppData : appData
+    host.setPath('userData', win32.join(root, 'Orca-Custom-Java', 'UserData'))
     return
   }
   // Use Electron's own value while bypassing its unsafe provider.

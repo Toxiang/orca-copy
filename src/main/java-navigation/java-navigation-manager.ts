@@ -33,6 +33,7 @@ export type JavaNavigationManagerOptions = {
   appPath: string
   userData: string
   isPackaged: boolean
+  resourcesPath?: string
   workspaces: JavaNavigationWorkspaceCatalog
 }
 
@@ -48,7 +49,8 @@ export class JavaNavigationManager {
     this.pool = new JavaNavigationSessionPool({
       appPath: options.appPath,
       userData: options.userData,
-      isPackaged: options.isPackaged
+      isPackaged: options.isPackaged,
+      ...(options.resourcesPath ? { resourcesPath: options.resourcesPath } : {})
     })
     this.callHierarchy = new JavaCallHierarchyManager(this.deps, this.pool)
   }

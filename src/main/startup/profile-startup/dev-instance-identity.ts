@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from './java-portable-build'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
@@ -55,16 +56,18 @@ export function getDevInstanceIdentity(
   env: NodeJS.ProcessEnv = process.env
 ): DevInstanceIdentity {
   if (!isDev) {
+    const portable = isJavaPortableBuild()
+    const appName = portable ? 'Orca Custom Java' : BASE_APP_NAME
     return {
-      name: BASE_APP_NAME,
-      appName: BASE_APP_NAME,
+      name: appName,
+      appName,
       isDev: false,
       devLabel: null,
       devBranch: null,
       devWorktreeName: null,
       devRepoRoot: null,
       dockBadgeLabel: null,
-      appUserModelId: BASE_APP_USER_MODEL_ID
+      appUserModelId: portable ? 'com.toxiang.orca.javaportable' : BASE_APP_USER_MODEL_ID
     }
   }
 

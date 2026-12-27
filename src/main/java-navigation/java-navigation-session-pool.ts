@@ -18,6 +18,7 @@ export type JavaNavigationSessionPoolOptions = {
   appPath: string
   userData: string
   isPackaged: boolean
+  resourcesPath?: string
 }
 
 function sessionKey(canonicalRoot: string): string {
@@ -57,7 +58,8 @@ export class JavaNavigationSessionPool {
         dataDir: this.dataDirectory(key),
         appPath: this.options.appPath,
         userData: this.options.userData,
-        isPackaged: this.options.isPackaged
+        isPackaged: this.options.isPackaged,
+        ...(this.options.resourcesPath ? { resourcesPath: this.options.resourcesPath } : {})
       })
       entry = {
         session,

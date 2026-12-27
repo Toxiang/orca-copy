@@ -1,3 +1,4 @@
+import { getJavaPortableDaemonRoot } from '../../../startup/profile-startup/java-portable-build'
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { access, mkdir, readdir } from 'node:fs/promises'
@@ -114,6 +115,10 @@ function userDataProfileKey(userDataPath: string): string {
 export function getDaemonHostRootDir(): string {
   const userDataPath = getAppEnvironment().getPath('userData')
   const localAppData = process.env.LOCALAPPDATA
+  const portableRoot = getJavaPortableDaemonRoot(userDataPath)
+  if (portableRoot) {
+    return join(portableRoot, PROFILE_HOST_SUBDIR, userDataProfileKey(userDataPath))
+  }
   if (typeof localAppData === 'string' && localAppData.length > 0) {
     return join(
       localAppData,

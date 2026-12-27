@@ -6,6 +6,7 @@ import type {
   JavaNavigationStatus
 } from '../../shared/java-navigation/java-navigation-contract'
 import {
+  resolveBundledJava21Runtime,
   resolveJdtlsInstallation,
   resolveJdkInstallation,
   type JdtlsInstallation,
@@ -25,6 +26,7 @@ export type JavaNavigationSessionOptions = {
   appPath: string
   userData: string
   isPackaged: boolean
+  resourcesPath?: string
 }
 
 function isDirectory(dirPath: string): boolean {
@@ -101,16 +103,24 @@ export class JavaNavigationSession {
     const jdtls = resolveJdtlsInstallation({
       appPath: this.options.appPath,
       userData: this.options.userData,
-      isPackaged: this.options.isPackaged
+      isPackaged: this.options.isPackaged,
+      ...(this.options.resourcesPath ? { resourcesPath: this.options.resourcesPath } : {})
     })
     if (!jdtls) {
       this.permanentFailure = 'jdtls-not-found'
       return this.setStatus('unavailable', { reason: 'jdtls-not-found' })
     }
-    const jdk = resolveJdkInstallation(21, {
-      envVariables: ['ORCA_JDTLS_JAVA_HOME', 'ORCA_JAVA_HOME_21'],
-      allowNewer: true
-    })
+    const jdk = this.options.isPackaged
+      ? resolveBundledJava21Runtime({
+          appPath: this.options.appPath,
+          userData: this.options.userData,
+          isPackaged: true,
+          ...(this.options.resourcesPath ? { resourcesPath: this.options.resourcesPath } : {})
+        })
+      : resolveJdkInstallation(21, {
+          envVariables: ['ORCA_JDTLS_JAVA_HOME', 'ORCA_JAVA_HOME_21'],
+          allowNewer: true
+        })
     if (!jdk) {
       this.permanentFailure = 'java-21-not-found'
       return this.setStatus('unavailable', { reason: 'java-21-not-found' })

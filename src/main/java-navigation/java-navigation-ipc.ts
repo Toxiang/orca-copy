@@ -30,6 +30,7 @@ export function registerJavaNavigationHandlers(
     appPath: app.getAppPath(),
     userData: app.getPath('userData'),
     isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
     workspaces: store
   })
   const removeWorkspaceListener = onJavaNavigationWorkspaceRemoved((event) =>

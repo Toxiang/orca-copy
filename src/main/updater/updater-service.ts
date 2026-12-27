@@ -1,4 +1,5 @@
-import type { BrowserWindow } from 'electron'
+import { isJavaPortableBuild } from '../startup/profile-startup/java-portable-build'
+import { app, type BrowserWindow } from 'electron'
 import type {
   InstallReadiness,
   LinuxPackageInstallInstructions,
@@ -19,7 +20,57 @@ import type { UpdateInstallMode } from './lifecycle/updater-state'
 import { setDesktopReportUpdateStatus } from '../orca-profiles/cloud-auth/desktop-client-report'
 import { registerUpdaterService } from './updater-service-slot'
 
-const updater = new UpdaterSetup()
+const portableStatus: UpdateStatus = { state: 'idle' }
+const portableSupport: RemoteServerUpdateSupport = {
+  installMode: 'interactive',
+  automatic: false,
+  reason: 'updater-unavailable'
+}
+
+function portableSnapshot(runtimeId: string): RemoteServerUpdaterSnapshot {
+  return {
+    appVersion: app.getVersion(),
+    runtimeId,
+    support: portableSupport,
+    status: portableStatus
+  }
+}
+
+function unsupportedPortableUpdate(): never {
+  throw new Error('Updates are disabled in this portable build.')
+}
+
+const portableUpdater = {
+  resolveUpdateInstallMode: (isServeMode: boolean): UpdateInstallMode =>
+    isServeMode ? 'unsupported-headless-serve' : 'interactive',
+  getUpdateStatus: () => portableStatus,
+  getRemoteServerUpdateSupport: () => portableSupport,
+  getRemoteServerUpdaterSnapshot: portableSnapshot,
+  checkForRemoteServerUpdate: portableSnapshot,
+  downloadRemoteServerUpdate: portableSnapshot,
+  installRemoteServerUpdate: unsupportedPortableUpdate,
+  checkForUpdates: () => {},
+  checkForUpdatesFromMenu: () => {},
+  applyAutomaticUpdatesSetting: () => {},
+  downloadUpdate: () => {},
+  quitAndInstall: (): QuitAndInstallAdmission => ({
+    accepted: false,
+    reason: 'unsupported-install'
+  }),
+  getInstallReadiness: (): InstallReadiness => ({ ok: false, reason: 'unsupported-install' }),
+  snoozeRequiredUpdate: () => Promise.resolve(),
+  isQuittingForUpdate: () => false,
+  isNativeUpdateInstallUnderWay: () => false,
+  applyTeamPolicyBeforeQuit: () => {},
+  getLinuxPackageInstallInstructions: unsupportedPortableUpdate,
+  showLinuxPackage: () => Promise.resolve(),
+  listAvailableReleaseBuilds: () => Promise.resolve([]),
+  dismissNudge: () => {},
+  dismissAvailableUpdate: () => {},
+  setupAutoUpdater: () => {}
+}
+
+const updater = isJavaPortableBuild() ? portableUpdater : new UpdaterSetup()
 setDesktopReportUpdateStatus(() => updater.getUpdateStatus())
 registerUpdaterService({
   getUpdateStatus: () => updater.getUpdateStatus(),

@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../../startup/profile-startup/java-portable-build'
 import type { Store } from '../../persistence/loading-store/store'
 import { AGENT_HOOK_TARGETS } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { readAgentHookAdmissionPhase } from '../../../shared/agent-hook-listener/configuration/agent-hook-consent'
@@ -28,6 +29,9 @@ export function reconcileStartupManagedAgentHooks(host: {
   birthProof?: boolean
   shouldHydrateShellPath: boolean
 }): Promise<void> {
+  if (isJavaPortableBuild()) {
+    return Promise.resolve()
+  }
   return import('./managed-agent-hook-controls')
     .then(async ({ installManagedAgentHooks: installHooks, refreshManagedAgentHookScripts }) => {
       if (host.isQuitting()) {
@@ -75,6 +79,9 @@ export function startDesktopAgentHooks(host: {
   resolveCodexAccountHomes: () => string[]
   resolveCodexLaunchHome: () => string | null
 }): void {
+  if (isJavaPortableBuild()) {
+    return
+  }
   const birthProof = ensureAgentHookBirthProof(host.store)
   const pathReady = host.isPackaged ? hydrateAgentCliShellPath() : Promise.resolve()
   let skippedCodex = false

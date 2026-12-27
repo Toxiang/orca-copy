@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../../startup/profile-startup/java-portable-build'
 import { unregisterAgentCliConsent } from '../host-runtime-capabilities'
 import type { createAgentCliAutoUpdate } from '../../agent-cli-update/agent-cli-auto-update'
 import type { OrcaRuntimeService } from '../orca-runtime'
@@ -57,6 +58,9 @@ export function agentCliAutoUpdate(this: OrcaRuntimeService): Service {
     state: { agent: 'claude', status: 'idle' },
     ready,
     activate: () => {
+      if (isJavaPortableBuild()) {
+        return
+      }
       void ready
         .then(async () => {
           const value = await service.get()

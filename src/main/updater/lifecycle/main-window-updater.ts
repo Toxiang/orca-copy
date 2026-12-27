@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../../startup/profile-startup/java-portable-build'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { join } from 'node:path'
@@ -37,6 +38,9 @@ const UPDATER_SETUP_AFTER_PAINT_MS = 3_000
 let pendingAutoUpdaterSetup: (() => Promise<void>) | null = null
 
 export async function ensureAutoUpdaterConfigured(): Promise<void> {
+  if (isJavaPortableBuild()) {
+    return
+  }
   if (pendingAutoUpdaterSetup) {
     return pendingAutoUpdaterSetup()
   }
@@ -188,6 +192,9 @@ export function setupHeadlessServeAutoUpdater(
   runtime: Pick<OrcaRuntimeService, 'getAgentStatusSnapshotFn'>,
   options: UpdaterSetupHooks
 ): void {
+  if (isJavaPortableBuild()) {
+    return
+  }
   setImmediate(() => {
     void setupAutoUpdaterWithAppProxy(null, nativeSettings, {
       ...options,
@@ -211,6 +218,9 @@ export function scheduleMainWindowAutoUpdaterSetup(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): void {
+  if (isJavaPortableBuild()) {
+    return
+  }
   // Cold Windows/Defender makes electron-updater require slow (#7225); defer past paint, with a timer for crash-looping renderers.
   let updaterSetupFallback: ReturnType<typeof setTimeout> | null = null
   let updaterSetupAfterPaint: ReturnType<typeof setTimeout> | null = null

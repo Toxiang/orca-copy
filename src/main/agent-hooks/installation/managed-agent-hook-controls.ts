@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../../startup/profile-startup/java-portable-build'
 import {
   readAgentHookAdmissionPhase,
   type AgentHookWriteTarget
@@ -25,7 +26,6 @@ import {
   runInstaller,
   MANAGED_AGENT_HOOK_REMOVERS,
   MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS,
-  MANAGED_AGENT_HOOK_STATUS_READERS,
   type ManagedAgentHookScriptRefreshOptions
 } from './managed-agent-hook-registry'
 import {
@@ -37,6 +37,10 @@ import {
   skippedStatus,
   recordManagedAgentHookOutcomes
 } from './managed-agent-hook-status-report'
+
+import { getManagedAgentHookStatuses } from './managed-agent-hook-status-readers'
+
+export { getManagedAgentHookStatuses } from './managed-agent-hook-status-readers'
 
 type ManagedHookSettings =
   | (AgentStatusHooksSettings &
@@ -90,6 +94,9 @@ export function refreshManagedAgentHookScripts(
   options: RefreshOptions = {},
   settings: ManagedHookSettings = null
 ): Promise<void> {
+  if (isJavaPortableBuild()) {
+    return Promise.resolve()
+  }
   return serializeManagedAgentHookWork(settings, () => refreshScripts(options, settings))
 }
 
@@ -129,6 +136,9 @@ export function installManagedAgentHooks(
   settings: ManagedHookSettings = null,
   options: InstallOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (isJavaPortableBuild()) {
+    return Promise.resolve([])
+  }
   return serializeManagedAgentHookWork(settings, () => installHooks(settings, options))
 }
 
@@ -227,6 +237,9 @@ async function installHooks(
 export function removeManagedAgentHooks(
   options: RemoveOptions & { keepSharedEntries?: () => Promise<boolean> } = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (isJavaPortableBuild()) {
+    return Promise.resolve([])
+  }
   return serializeManagedAgentHookWork(options.launchSettings ?? null, async () =>
     options.keepSharedEntries && (await options.keepSharedEntries()) ? [] : removeHooks(options)
   )
@@ -252,6 +265,9 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
 export async function removeManagedAgentHooksAsync(
   options: RemoveOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (isJavaPortableBuild()) {
+    return []
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   return await Promise.all(
     MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(
@@ -266,28 +282,14 @@ export async function removeManagedAgentHooksAsync(
   )
 }
 
-export async function getManagedAgentHookStatuses(
-  agents?: readonly string[]
-): Promise<AgentHookInstallStatus[]> {
-  const readers = agents
-    ? MANAGED_AGENT_HOOK_STATUS_READERS.filter(([agent]) => agents.includes(agent))
-    : MANAGED_AGENT_HOOK_STATUS_READERS
-  return await Promise.all(
-    readers.map(async ([agent, getStatus]) => {
-      try {
-        return await getStatus()
-      } catch (error) {
-        return errorStatus(agent, error)
-      }
-    })
-  )
-}
-
 export function applyAgentStatusHooksEnabled(
   enabled: boolean,
   settings: ManagedHookSettings = null,
   options: ApplyOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (isJavaPortableBuild()) {
+    return Promise.resolve([])
+  }
   return serializeManagedAgentHookWork(settings, () => applyHooks(enabled, settings, options))
 }
 

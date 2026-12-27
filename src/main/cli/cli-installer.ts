@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../startup/profile-startup/java-portable-build'
 import { mkdir, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
@@ -104,6 +105,9 @@ export class CliInstaller extends CliPathRegistration {
   }
 
   async install(): Promise<CliInstallStatus> {
+    if (isJavaPortableBuild()) {
+      throw new Error('CLI registration is disabled in this portable build.')
+    }
     return this.runAppImageRegistrationOperation(() => this.installUnlocked())
   }
 
@@ -161,6 +165,9 @@ export class CliInstaller extends CliPathRegistration {
   }
 
   async remove(): Promise<CliInstallStatus> {
+    if (isJavaPortableBuild()) {
+      throw new Error('CLI registration is disabled in this portable build.')
+    }
     return this.runAppImageRegistrationOperation(() => this.removeUnlocked())
   }
 

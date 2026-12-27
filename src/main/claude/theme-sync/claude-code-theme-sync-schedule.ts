@@ -1,3 +1,4 @@
+import { isJavaPortableBuild } from '../../startup/profile-startup/java-portable-build'
 import { readFile } from 'node:fs/promises'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { resolveTerminalPalette } from '../../../shared/terminal-themes/terminal-theme-selection'
@@ -70,6 +71,9 @@ export function startClaudeCodeThemeSync(host: {
   onAppFocused: (listener: () => void) => unknown
   userDataPath: string
 }): void {
+  if (isJavaPortableBuild()) {
+    return
+  }
   let lastSynced: string | null = null
   let lastForcedAt = Date.now()
   let restorePending = false
